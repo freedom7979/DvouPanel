@@ -1,0 +1,7 @@
+/build/
+/outputs/
+/.vs/
+/*.exe
+/*.ini
+/DvouPanel.settings-path
+*.obj
