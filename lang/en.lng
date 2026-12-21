@@ -1,0 +1,354 @@
+# UTF-8. Each line contains the English source text, a tab, and the localized text.
+@name	English
+    Skipped links: 	    Skipped links: 
+    Some lines are aligned by position.	    Some lines are aligned by position.
+  Canceled.	  Canceled.
+  Changed since comparison, skipped: 	  Changed since comparison, skipped: 
+  Errors: 	  Errors: 
+ (Favorites)	 (Favorites)
+ (Quick access)	 (Quick access)
+ of 	 of 
+ – View	 – View
+0 disables folder history	0 disables folder history
+&Add current folder to favorites	&Add current folder to favorites
+&Back\tAlt+←	&Back\tAlt+←
+&Clear direction	&Clear direction
+&Close tab\tCtrl+W	&Close tab\tCtrl+W
+&Compact view	&Compact view
+&Compact view (Windows)	&Compact view (Windows)
+&Compare	&Compare
+&Compare file contents…	&Compare file contents…
+&Compare folders\tShift+F2	&Compare folders\tShift+F2
+&Copy to the other pane\tF5	&Copy to the other pane\tF5
+&Delete\tDel / F8	&Delete\tDel / F8
+&Deselect group…\tNum-	&Deselect group…\tNum-
+&Edit file\tF4	&Edit file\tF4
+&File	&File
+&Find files…\tAlt+F7	&Find files…\tAlt+F7
+&Go	&Go
+&Help	&Help
+&Insert full path into command line\tCtrl+Shift+Enter	&Insert full path into command line\tCtrl+Shift+Enter
+&Invert selection\tNum*	&Invert selection\tNum*
+&Left folder	&Left folder
+&Left locations\tAlt+F1	&Left locations\tAlt+F1
+&Move to the other pane\tF6	&Move to the other pane\tF6
+&New file…\tShift+F4	&New file…\tShift+F4
+&New tab\tCtrl+T	&New tab\tCtrl+T
+&Next tab\tCtrl+Tab	&Next tab\tCtrl+Tab
+&Open the entered path\tEnter	&Open the entered path\tEnter
+&Previous tab\tCtrl+Shift+Tab	&Previous tab\tCtrl+Shift+Tab
+&Quick name filter\tCtrl+S	&Quick name filter\tCtrl+S
+&Recent folders to keep	&Recent folders to keep
+&Refresh\tCtrl+R	&Refresh\tCtrl+R
+&Remember selection	&Remember selection
+&Right folder	&Right folder
+&Right locations\tAlt+F2	&Right locations\tAlt+F2
+&Saved DvouPanel views…	&Saved DvouPanel views…
+&Select group…\tNum+	&Select group…\tNum+
+&Settings	&Settings
+&Settings…	&Settings…
+&Switch panes\tTab	&Switch panes\tTab
+&Synchronize folders…	&Synchronize folders…
+&Tabs	&Tabs
+&This PC	&This PC
+&Up one level\tBackspace / Alt+↑	&Up one level\tBackspace / Alt+↑
+&View	&View
+&View file\tF3	&View file\tF3
+, skipped 	, skipped 
+A file cannot be created at this location.	A file cannot be created at this location.
+A file of the same name was not found.	A file of the same name was not found.
+A folder cannot be created at this location.	A folder cannot be created at this location.
+A pane can hold up to 100 tabs.	A pane can hold up to 100 tabs.
+Add / change	Add / change
+All files (*.*)	All files (*.*)
+Appearance	Appearance
+Apply plan (	Apply plan (
+Apply plan…	Apply plan…
+Arguments	Arguments
+Automatic (Windows)	Automatic (Windows)
+Both panes show the same folder.	Both panes show the same folder.
+Browse…	Browse…
+By content	By content
+By name	By name
+Cancel	Cancel
+Canceling the comparison…	Canceling the comparison…
+Cannot compare	Cannot compare
+Choose color…	Choose color…
+Choose left folder	Choose left folder
+Choose right folder	Choose right folder
+Choose the settings file	Choose the settings file
+Choose two separate folders that are not nested within one another.	Choose two separate folders that are not nested within one another.
+Clear quick &filter\tEsc	Clear quick &filter\tEsc
+Clear the quick filter (Esc)	Clear the quick filter (Esc)
+Close	Close
+Co&mmand line\tCtrl+E	Co&mmand line\tCtrl+E
+Color mode	Color mode
+Command line &history…	Command line &history…
+Compare contents	Compare contents
+Compare file contents	Compare file contents
+Compare files	Compare files
+Comparing files and subfolders…	Comparing files and subfolders…
+Comparing files…	Comparing files…
+Comparison	Comparison
+Comparison options changed. Choose Compare.	Comparison options changed. Choose Compare.
+Comparison stopped.	Comparison stopped.
+Confirm synchronization	Confirm synchronization
+Content	Content
+Copied: 	Copied: 
+Copy	Copy
+Copy line to the left	Copy line to the left
+Copy line to the right	Copy line to the right
+Copy names and detai&ls to clipboard	Copy names and detai&ls to clipboard
+Copy names with &paths to clipboard	Copy names with &paths to clipboard
+Copy paths and details to clip&board	Copy paths and details to clip&board
+Copy selected &names to clipboard	Copy selected &names to clipboard
+Copy the selected items?	Copy the selected items?
+Copy to the &left  ←	Copy to the &left  ←
+Copy to the &right  →	Copy to the &right  →
+Copying selected differences…	Copying selected differences…
+Could not change the selection.	Could not change the selection.
+Could not compare the files.	Could not compare the files.
+Could not compare the folders.	Could not compare the folders.
+Could not compare the folders. 	Could not compare the folders. 
+Could not complete the transfer.	Could not complete the transfer.
+Could not copy the selected items to the clipboard.	Could not copy the selected items to the clipboard.
+Could not create the file.\n\n	Could not create the file.\n\n
+Could not create the folder.\n\n	Could not create the folder.\n\n
+Could not delete the items.	Could not delete the items.
+Could not display the file as text.	Could not display the file as text.
+Could not display the properties.	Could not display the properties.
+Could not filter the file list.	Could not filter the file list.
+Could not go to the search result.	Could not go to the search result.
+Could not launch the editor.	Could not launch the editor.
+Could not load the selection.	Could not load the selection.
+Could not open File Explorer Options.	Could not open File Explorer Options.
+Could not open the comparison.\n\n	Could not open the comparison.\n\n
+Could not open the root of the current location.	Could not open the root of the current location.
+Could not open the search window.	Could not open the search window.
+Could not open the selected file in the configured editor.	Could not open the selected file in the configured editor.
+Could not open the selected tab.	Could not open the selected tab.
+Could not open the user guide.	Could not open the user guide.
+Could not open this folder.	Could not open this folder.
+Could not refresh the hidden-items view.	Could not refresh the hidden-items view.
+Could not remember the selection.	Could not remember the selection.
+Could not run the command.	Could not run the command.
+Could not save settings to the selected file.	Could not save settings to the selected file.
+Could not save the file. Error code: 	Could not save the file. Error code: 
+Could not save the selection.	Could not save the selection.
+Could not save the settings. Exit anyway?\n\n	Could not save the settings. Exit anyway?\n\n
+Could not set this view mode.	Could not set this view mode.
+Could not start Windows Shell services.	Could not start Windows Shell services.
+Could not start the external tool.	Could not start the external tool.
+Could not start the operation.	Could not start the operation.
+Could not start the search.	Could not start the search.
+Could not switch the layout of a pane.	Could not switch the layout of a pane.
+Could not synchronize the folders.	Could not synchronize the folders.
+Current drive &root	Current drive &root
+Current folder	Current folder
+Dark	Dark
+Delete	Delete
+Delete &permanently\tShift+Del	Delete &permanently\tShift+Del
+Deselect a&ll\tCtrl+Num-	Deselect a&ll\tCtrl+Num-
+Deselect by pattern	Deselect by pattern
+Desktop	Desktop
+Details	Details
+Difference 	Difference 
+Different	Different
+Different content	Different content
+Display language	Display language
+Documents	Documents
+Done. 	Done. 
+Downloads	Downloads
+DvouPanel folder views	DvouPanel folder views
+DvouPanel settings	DvouPanel settings
+E&xit\tAlt+F4	E&xit\tAlt+F4
+Edit (F4)	Edit (F4)
+Edit mode	Edit mode
+Editing requires writable regular files with distinct paths.	Editing requires writable regular files with distinct paths.
+Editor for F4 (path to the program)	Editor for F4 (path to the program)
+Enter &path\tCtrl+L	Enter &path\tCtrl+L
+Enter a full folder path and select a view.	Enter a full folder path and select a view.
+Enter a full path to an .exe file. In the arguments, use both {left} and {right} or leave both out.	Enter a full path to an .exe file. In the arguments, use both {left} and {right} or leave both out.
+Enter a whole number from 0 to 100 for recent folders.	Enter a whole number from 0 to 100 for recent folders.
+Enter the full path to a folder.	Enter the full path to a folder.
+Enter the full paths to the left and right folders.	Enter the full paths to the left and right folders.
+External tools	External tools
+External tools…	External tools…
+Extra large icons	Extra large icons
+Favorite folders (one path per line)	Favorite folders (one path per line)
+File comparison	File comparison
+File contents	File contents
+File name patterns (* and ?, separated by semicolons)	File name patterns (* and ?, separated by semicolons)
+Filter names in this folder (* or ?)	Filter names in this folder (* or ?)
+Find	Find
+Find (F3)	Find (F3)
+Find files	Find files
+Find next	Find next
+Folder	Folder
+Folder path	Folder path
+Folder synchronization	Folder synchronization
+Folder views	Folder views
+Follow Windows	Follow Windows
+For&ward\tAlt+→	For&ward\tAlt+→
+Found 	Found 
+From\n	From\n
+Full or partial name	Full or partial name
+Go to file	Go to file
+Identical content	Identical content
+Ignore dates	Ignore dates
+L&oad selection from file…	L&oad selection from file…
+Large icons	Large icons
+Leave the program blank for the built-in tool.	Leave the program blank for the built-in tool.
+Left  	Left  
+Left file saved.	Left file saved.
+Left name	Left name
+Left only	Left only
+Left: 	Left: 
+Light	Light
+Line copied to the left.	Line copied to the left.
+Line copied to the right.	Line copied to the right.
+List	List
+Load selection	Load selection
+Locations…	Locations…
+Markdown preview	Markdown preview
+Markdown source	Markdown source
+Matching	Matching
+Medium icons	Medium icons
+Modified	Modified
+Move	Move
+Move the selected items to the Recycle Bin?	Move the selected items to the Recycle Bin?
+Move the selected items?	Move the selected items?
+Music	Music
+Name	Name
+Network	Network
+New &folder\tF7	New &folder\tF7
+New file	New file
+New file name	New file name
+New folder	New folder
+New folder name	New folder name
+New tab (Ctrl+T)	New tab (Ctrl+T)
+Next difference	Next difference
+Not found	Not found
+OK	OK
+Open &folder in the other pane\tCtrl+Shift+O	Open &folder in the other pane\tCtrl+Shift+O
+Open &user guide\tF1	Open &user guide\tF1
+Open a file system folder in each pane to compare them.	Open a file system folder in each pane to compare them.
+Open a file system folder in each pane to use the external synchronization program.	Open a file system folder in each pane to use the external synchronization program.
+Open a file-system folder before using the quick filter.	Open a file-system folder before using the quick filter.
+Open a file-system folder in the active pane before running a command.	Open a file-system folder in the active pane before running a command.
+Open a local or network folder in the destination pane.	Open a local or network folder in the destination pane.
+P&roperties…\tAlt+Enter	P&roperties…\tAlt+Enter
+Permanent deletion	Permanent deletion
+Permanently delete the selected items?	Permanently delete the selected items?
+Pictures	Pictures
+Place the cursor on a file to select files with the same extension.	Place the cursor on a file to select files with the same extension.
+Plan rightward →	Plan rightward →
+Preparing the file comparison…	Preparing the file comparison…
+Previous difference	Previous difference
+Program	Program
+Programs (*.exe)	Programs (*.exe)
+Quick access	Quick access
+R&ecent folders…	R&ecent folders…
+Recent folders	Recent folders
+Recycle Bin	Recycle Bin
+Remove	Remove
+Res&tore selection\tNum/	Res&tore selection\tNum/
+Restore the window and tabs at startup	Restore the window and tabs at startup
+Right  	Right  
+Right file saved.	Right file saved.
+Right name	Right name
+Right only	Right only
+Root	Root
+Run a command in the active folder (Ctrl+E, Enter)	Run a command in the active folder (Ctrl+E, Enter)
+Save file	Save file
+Save left	Save left
+Save right	Save right
+Save selection	Save selection
+Save selection to &file…	Save selection to &file…
+Save your changes to the compared files?	Save your changes to the compared files?
+Saved views	Saved views
+Se&lect	Se&lect
+Search	Search
+Search failed. 	Search failed. 
+Search text	Search text
+Searching subfolders…	Searching subfolders…
+Select &all\tCtrl+Num+	Select &all\tCtrl+Num+
+Select all with the same &extension\tAlt+Num+	Select all with the same &extension\tAlt+Num+
+Select an item or open a file-system folder to insert its path.	Select an item or open a file-system folder to insert its path.
+Select by pattern	Select by pattern
+Select files to compare.	Select files to compare.
+Select ne&wer and hide identical files	Select ne&wer and hide identical files
+Select one file.	Select one file.
+Select the item whose properties you want to view.	Select the item whose properties you want to view.
+Select the items to copy to the clipboard.	Select the items to copy to the clipboard.
+Select the items to delete.	Select the items to delete.
+Select the items to transfer in the active pane.	Select the items to transfer in the active pane.
+Select two files in the active pane or one in each pane. A single selected file can be compared with the file of the same name in the other pane.	Select two files in the active pane or one in each pane. A single selected file can be compared with the file of the same name in the other pane.
+Select two files.	Select two files.
+Selection lists (*.txt)	Selection lists (*.txt)
+Select…	Select…
+Settings file	Settings file
+Settings files (*.ini)	Settings files (*.ini)
+Shorten the long path or keep no more than 100 favorite folders.	Shorten the long path or keep no more than 100 favorite folders.
+Show &hidden items	Show &hidden items
+Show results	Show results
+Showing 	Showing 
+Size (B)	Size (B)
+Small icons	Small icons
+Some characters cannot be saved in the file's original encoding.	Some characters cannot be saved in the file's original encoding.
+Status and direction	Status and direction
+Stop	Stop
+Stopped. 	Stopped. 
+Stopping search…	Stopping search…
+Stopping the copy…	Stopping the copy…
+Stopping the current operation…	Stopping the current operation…
+Stopping… 	Stopping… 
+Subfolders	Subfolders
+T&ools	T&ools
+The comparison has been refreshed after saving. The plan retains the steps that still apply.	The comparison has been refreshed after saving. The plan retains the steps that still apply.
+The edited text exceeded the comparison limit.	The edited text exceeded the comparison limit.
+The file has been saved. Previous copy: 	The file has been saved. Previous copy: 
+The file has changed on disk. Your edits are still in the editor.	The file has changed on disk. Your edits are still in the editor.
+The file was created, but the editor could not be started.	The file was created, but the editor could not be started.
+The files exceed the text preview limit.	The files exceed the text preview limit.
+The files have different contents.	The files have different contents.
+The files have identical contents.	The files have identical contents.
+The files were compared byte by byte.	The files were compared byte by byte.
+The list is full. Remove one of the saved folders first.	The list is full. Remove one of the saved folders first.
+The new language will be used the next time DvouPanel starts.	The new language will be used the next time DvouPanel starts.
+The path is too long for the command line.	The path is too long for the command line.
+The result exceeds the list capacity.	The result exceeds the list capacity.
+The selected file could not be opened as text.	The selected file could not be opened as text.
+The text matches. The encoding or line endings differ.	The text matches. The encoding or line endings differ.
+There is no remembered selection for this folder.	There is no remembered selection for this folder.
+There is not enough memory for this operation.	There is not enough memory for this operation.
+This PC	This PC
+This folder is already in your favorites.	This folder is already in your favorites.
+Tiles	Tiles
+Unsaved changes	Unsaved changes
+Up one level (Backspace)	Up one level (Backspace)
+Use Save to write your changes.	Use Save to write your changes.
+Use Windows accent color	Use Windows accent color
+Use {left} and {right} for the paths. Without placeholders, both paths are appended.	Use {left} and {right} for the paths. Without placeholders, both paths are appended.
+Videos	Videos
+View (F3)	View (F3)
+View mode	View mode
+Windows File Explorer &Options…	Windows File Explorer &Options…
+Windows could not create the Explorer pane.	Windows could not create the Explorer pane.
+Windows error 	Windows error 
+Windows folder	Windows folder
+Windows location	Windows location
+You can save up to 100 favorite folders.	You can save up to 100 favorite folders.
+\nCopy to the left: 	\nCopy to the left: 
+\nFiles to replace: 	\nFiles to replace: 
+\nHidden by filter: 	\nHidden by filter: 
+\nRight: 	\nRight: 
+\n\nCopy to the right: 	\n\nCopy to the right: 
+\n\nItems: 	\n\nItems: 
+\n\nLeft: 	\n\nLeft: 
+\n\nNew files: 	\n\nNew files: 
+\n\nPrevious copy: 	\n\nPrevious copy: 
+\n\nTo\n	\n\nTo\n
+\r\nInaccessible folders or conflicts: 	\r\nInaccessible folders or conflicts: 
+~ changed    − left only    + right only	~ changed    − left only    + right only
+← Plan leftward	← Plan leftward

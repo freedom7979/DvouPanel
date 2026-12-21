@@ -1,0 +1,354 @@
+# UTF-8. Each line contains the English source text, a tab, and the localized text.
+@name	Čeština
+    Skipped links: 	    Přeskočené odkazy: 
+    Some lines are aligned by position.	    Část řádků je zarovnaná podle pořadí.
+  Canceled.	  Přerušeno.
+  Changed since comparison, skipped: 	  Změněno od porovnání, přeskočeno: 
+  Errors: 	  Chyby: 
+ (Favorites)	 (Oblíbené)
+ (Quick access)	 (Rychlý přístup)
+ of 	 z 
+ – View	 – Zobrazit
+0 disables folder history	0 vypne historii složek
+&Add current folder to favorites	&Přidat aktuální složku do oblíbených
+&Back\tAlt+←	Z&pět\tAlt+←
+&Clear direction	&Zrušit směr
+&Close tab\tCtrl+W	&Zavřít záložku\tCtrl+W
+&Compact view	&Kompaktní zobrazení
+&Compact view (Windows)	&Kompaktní zobrazení (Windows)
+&Compare	&Porovnat
+&Compare file contents…	&Porovnat obsah souborů…
+&Compare folders\tShift+F2	Po&rovnat složky\tShift+F2
+&Copy to the other pane\tF5	&Kopírovat do druhého panelu\tF5
+&Delete\tDel / F8	&Odstranit\tDel / F8
+&Deselect group…\tNum-	&Zrušit výběr skupiny…\tNum-
+&Edit file\tF4	&Upravit soubor\tF4
+&File	&Soubor
+&Find files…\tAlt+F7	&Hledat soubory…\tAlt+F7
+&Go	&Přejít
+&Help	Nápo&věda
+&Insert full path into command line\tCtrl+Shift+Enter	&Vložit úplnou cestu do příkazového řádku\tCtrl+Shift+Enter
+&Invert selection\tNum*	&Invertovat výběr\tNum*
+&Left folder	&Levá složka
+&Left locations\tAlt+F1	Umístění &vlevo\tAlt+F1
+&Move to the other pane\tF6	&Přesunout do druhého panelu\tF6
+&New file…\tShift+F4	Nový &soubor…\tShift+F4
+&New tab\tCtrl+T	&Nová záložka\tCtrl+T
+&Next tab\tCtrl+Tab	&Další záložka\tCtrl+Tab
+&Open the entered path\tEnter	Otevřít zadanou &cestu\tEnter
+&Previous tab\tCtrl+Shift+Tab	&Předchozí záložka\tCtrl+Shift+Tab
+&Quick name filter\tCtrl+S	&Rychlý filtr názvu\tCtrl+S
+&Recent folders to keep	Počet &nedávných složek
+&Refresh\tCtrl+R	&Obnovit obsah\tCtrl+R
+&Remember selection	Za&pamatovat výběr
+&Right folder	P&ravá složka
+&Right locations\tAlt+F2	Umístění vp&ravo\tAlt+F2
+&Saved DvouPanel views…	&Uložená zobrazení DvouPanelu…
+&Select group…\tNum+	&Vybrat skupinu…\tNum+
+&Settings	&Nastavení
+&Settings…	&Nastavení…
+&Switch panes\tTab	Přepnout pa&nel\tTab
+&Synchronize folders…	&Synchronizovat složky…
+&Tabs	&Záložky
+&This PC	&Tento počítač
+&Up one level\tBackspace / Alt+↑	Úroveň &výše\tBackspace / Alt+↑
+&View	Z&obrazit
+&View file\tF3	&Zobrazit soubor\tF3
+, skipped 	, vynecháno 
+A file cannot be created at this location.	V tomto umístění nelze vytvořit soubor.
+A file of the same name was not found.	Soubor se stejným názvem nebyl nalezen.
+A folder cannot be created at this location.	V tomto umístění nelze vytvořit složku.
+A pane can hold up to 100 tabs.	Panel může obsahovat nejvýše 100 záložek.
+Add / change	Přidat / změnit
+All files (*.*)	Všechny soubory (*.*)
+Appearance	Vzhled
+Apply plan (	Provést plán (
+Apply plan…	Provést plán…
+Arguments	Argumenty
+Automatic (Windows)	Automaticky podle Windows
+Both panes show the same folder.	Oba panely zobrazují stejnou složku.
+Browse…	Procházet…
+By content	Podle obsahu
+By name	Podle názvu
+Cancel	Storno
+Canceling the comparison…	Ruším porovnávání…
+Cannot compare	Nelze porovnat
+Choose color…	Vybrat barvu…
+Choose left folder	Vybrat levou složku
+Choose right folder	Vybrat pravou složku
+Choose the settings file	Vyberte soubor nastavení
+Choose two separate folders that are not nested within one another.	Vyberte dvě samostatné složky. Jedna složka nesmí obsahovat druhou.
+Clear quick &filter\tEsc	Zrušit rychlý &filtr\tEsc
+Clear the quick filter (Esc)	Zrušit rychlý filtr (Esc)
+Close	Zavřít
+Co&mmand line\tCtrl+E	Pří&kazový řádek\tCtrl+E
+Color mode	Barevný režim
+Command line &history…	&Historie příkazového řádku…
+Compare contents	Porovnat obsah
+Compare file contents	Porovnat obsah souborů
+Compare files	Porovnání souborů
+Comparing files and subfolders…	Porovnávám soubory včetně podsložek…
+Comparing files…	Porovnávám soubory…
+Comparison	Porovnání
+Comparison options changed. Choose Compare.	Možnosti porovnání se změnily. Zvolte Porovnat.
+Comparison stopped.	Porovnávání zastaveno.
+Confirm synchronization	Potvrdit synchronizaci
+Content	Obsah
+Copied: 	Zkopírováno: 
+Copy	Kopírovat
+Copy line to the left	Kopírovat řádek doleva
+Copy line to the right	Kopírovat řádek doprava
+Copy names and detai&ls to clipboard	Zkopírovat názvy a &podrobnosti do schránky
+Copy names with &paths to clipboard	Zkopírovat názvy včetně &cest do schránky
+Copy paths and details to clip&board	Zkopírovat cesty i p&odrobnosti do schránky
+Copy selected &names to clipboard	Zkopírovat vybrané &názvy do schránky
+Copy the selected items?	Zkopírovat vybrané položky?
+Copy to the &left  ←	Kopírovat &doleva  ←
+Copy to the &right  →	Kopírovat &doprava  →
+Copying selected differences…	Kopíruji vybrané rozdíly…
+Could not change the selection.	Výběr se nepodařilo změnit.
+Could not compare the files.	Soubory se nepodařilo porovnat.
+Could not compare the folders.	Složky se nepodařilo porovnat.
+Could not compare the folders. 	Složky nelze porovnat. 
+Could not complete the transfer.	Přenos se nepodařilo dokončit.
+Could not copy the selected items to the clipboard.	Vybrané položky se nepodařilo zkopírovat do schránky.
+Could not create the file.\n\n	Soubor se nepodařilo vytvořit.\n\n
+Could not create the folder.\n\n	Složku se nepodařilo vytvořit.\n\n
+Could not delete the items.	Položky se nepodařilo odstranit.
+Could not display the file as text.	Soubor se nepodařilo zobrazit jako text.
+Could not display the properties.	Vlastnosti se nepodařilo zobrazit.
+Could not filter the file list.	Seznam souborů se nepodařilo filtrovat.
+Could not go to the search result.	K výsledku hledání nelze přejít.
+Could not launch the editor.	Editor se nepodařilo spustit.
+Could not load the selection.	Výběr se nepodařilo načíst.
+Could not open File Explorer Options.	Možnosti Průzkumníka se nepodařilo otevřít.
+Could not open the comparison.\n\n	Porovnání nelze otevřít.\n\n
+Could not open the root of the current location.	Kořen aktuálního umístění nelze otevřít.
+Could not open the search window.	Dialog hledání se nepodařilo otevřít.
+Could not open the selected file in the configured editor.	Vybraný soubor se v nastaveném editoru nepodařilo otevřít.
+Could not open the selected tab.	Zvolenou záložku nelze otevřít.
+Could not open the user guide.	Návod se nepodařilo otevřít.
+Could not open this folder.	Tuto složku nelze otevřít.
+Could not refresh the hidden-items view.	Zobrazení skrytých položek se nepodařilo obnovit.
+Could not remember the selection.	Výběr se nepodařilo zapamatovat.
+Could not run the command.	Příkaz se nepodařilo spustit.
+Could not save settings to the selected file.	Nastavení se nepodařilo uložit do vybraného souboru.
+Could not save the file. Error code: 	Soubor se nepodařilo uložit. Kód chyby: 
+Could not save the selection.	Výběr se nepodařilo uložit.
+Could not save the settings. Exit anyway?\n\n	Nastavení se nepodařilo uložit. Chcete program přesto ukončit?\n\n
+Could not set this view mode.	Tento režim zobrazení se nepodařilo nastavit.
+Could not start Windows Shell services.	Služby Windows Shell se nepodařilo spustit.
+Could not start the external tool.	Externí nástroj se nepodařilo spustit.
+Could not start the operation.	Úlohu se nepodařilo spustit.
+Could not start the search.	Hledání se nepodařilo spustit.
+Could not switch the layout of a pane.	Rozložení některého panelu se nepodařilo přepnout.
+Could not synchronize the folders.	Synchronizaci se nepodařilo provést.
+Current drive &root	Koře&n aktuálního disku
+Current folder	Aktuální složka
+Dark	Tmavý
+Delete	Odstranit
+Delete &permanently\tShift+Del	&Trvalé odstranění\tShift+Del
+Deselect a&ll\tCtrl+Num-	Zrušit výběr vš&ech\tCtrl+Num-
+Deselect by pattern	Zrušit výběr skupiny
+Desktop	Plocha
+Details	Podrobnosti
+Difference 	Rozdíl 
+Different	Odlišné
+Different content	Odlišný obsah
+Display language	Jazyk rozhraní
+Documents	Dokumenty
+Done. 	Hotovo. 
+Downloads	Stažené soubory
+DvouPanel folder views	Zobrazení složek v DvouPanelu
+DvouPanel settings	Nastavení DvouPanelu
+E&xit\tAlt+F4	U&končit\tAlt+F4
+Edit (F4)	Upravit (F4)
+Edit mode	Editační režim
+Editing requires writable regular files with distinct paths.	Upravovat lze běžné zapisovatelné soubory s různými cestami.
+Editor for F4 (path to the program)	Editor pro F4 (cesta k programu)
+Enter &path\tCtrl+L	&Zadat cestu\tCtrl+L
+Enter a full folder path and select a view.	Zadejte úplnou cestu ke složce a vyberte způsob zobrazení.
+Enter a full path to an .exe file. In the arguments, use both {left} and {right} or leave both out.	Zadejte úplnou cestu k souboru .exe. V argumentech použijte obě značky {left} a {right}, nebo je obě vynechte.
+Enter a whole number from 0 to 100 for recent folders.	Zadejte počet nedávných složek jako celé číslo od 0 do 100.
+Enter the full path to a folder.	Zadejte úplnou cestu ke složce.
+Enter the full paths to the left and right folders.	Zadejte úplnou cestu k levé i pravé složce.
+External tools	Externí nástroje
+External tools…	Externí nástroje…
+Extra large icons	Největší ikony
+Favorite folders (one path per line)	Oblíbené složky (jedna cesta na řádek)
+File comparison	Porovnání obsahu souborů
+File contents	V obsahu souborů
+File name patterns (* and ?, separated by semicolons)	Masky názvů souborů (* a ?, oddělené středníkem)
+Filter names in this folder (* or ?)	Filtrovat názvy v této složce (* nebo ?)
+Find	Hledat
+Find (F3)	Hledat (F3)
+Find files	Hledání souborů
+Find next	Najít další
+Folder	Složka
+Folder path	Cesta ke složce
+Folder synchronization	Synchronizace složek
+Folder views	Zobrazení složek
+Follow Windows	Podle Windows
+For&ward\tAlt+→	Vpře&d\tAlt+→
+Found 	Nalezeno 
+From\n	Odkud\n
+Full or partial name	Název nebo část názvu
+Go to file	Přejít k souboru
+Identical content	Shodný obsah
+Ignore dates	Ignorovat datum
+L&oad selection from file…	&Načíst výběr ze souboru…
+Large icons	Velké ikony
+Leave the program blank for the built-in tool.	Pro vestavěný nástroj ponechte pole Program prázdné.
+Left  	Vlevo  
+Left file saved.	Levý soubor uložen.
+Left name	Název vlevo
+Left only	Jen vlevo
+Left: 	Vlevo: 
+Light	Světlý
+Line copied to the left.	Řádek zkopírován doleva.
+Line copied to the right.	Řádek zkopírován doprava.
+List	Seznam
+Load selection	Načíst výběr
+Locations…	Umístění…
+Markdown preview	Náhled Markdownu
+Markdown source	Zdroj Markdownu
+Matching	Shodné
+Medium icons	Střední ikony
+Modified	Změněno
+Move	Přesunout
+Move the selected items to the Recycle Bin?	Přesunout vybrané položky do Koše?
+Move the selected items?	Přesunout vybrané položky?
+Music	Hudba
+Name	Název
+Network	Síť
+New &folder\tF7	&Nová složka\tF7
+New file	Nový soubor
+New file name	Název nového souboru
+New folder	Nová složka
+New folder name	Název nové složky
+New tab (Ctrl+T)	Nová záložka (Ctrl+T)
+Next difference	Další rozdíl
+Not found	Nenalezeno
+OK	OK
+Open &folder in the other pane\tCtrl+Shift+O	Otevřít &složku v protějším panelu\tCtrl+Shift+O
+Open &user guide\tF1	Otevřít &návod\tF1
+Open a file system folder in each pane to compare them.	Pro porovnání otevřete v obou panelech složku souborového systému.
+Open a file system folder in each pane to use the external synchronization program.	Pro externí synchronizaci otevřete v obou panelech složku souborového systému.
+Open a file-system folder before using the quick filter.	Pro rychlý filtr otevřete složku souborového systému.
+Open a file-system folder in the active pane before running a command.	Pro spuštění příkazu otevřete v aktivním panelu složku souborového systému.
+Open a local or network folder in the destination pane.	V cílovém panelu otevřete složku na disku nebo síťovém úložišti.
+P&roperties…\tAlt+Enter	&Vlastnosti…\tAlt+Enter
+Permanent deletion	Trvalé odstranění
+Permanently delete the selected items?	Trvale odstranit vybrané položky?
+Pictures	Obrázky
+Place the cursor on a file to select files with the same extension.	Přesuňte kurzor na soubor, podle jehož přípony chcete vybírat.
+Plan rightward →	Směr doprava →
+Preparing the file comparison…	Připravuji porovnání souborů…
+Previous difference	Předchozí rozdíl
+Program	Program
+Programs (*.exe)	Spustitelné programy (*.exe)
+Quick access	Rychlý přístup
+R&ecent folders…	&Nedávné složky…
+Recent folders	Nedávné složky
+Recycle Bin	Koš
+Remove	Odebrat
+Res&tore selection\tNum/	&Obnovit výběr\tNum/
+Restore the window and tabs at startup	Po spuštění obnovit okno a záložky
+Right  	Vpravo  
+Right file saved.	Pravý soubor uložen.
+Right name	Název vpravo
+Right only	Jen vpravo
+Root	Kořen
+Run a command in the active folder (Ctrl+E, Enter)	Příkaz v aktivní složce (Ctrl+E, Enter)
+Save file	Uložit soubor
+Save left	Uložit levý
+Save right	Uložit pravý
+Save selection	Uložit výběr
+Save selection to &file…	&Uložit výběr do souboru…
+Save your changes to the compared files?	Uložit rozpracované změny v porovnávaných souborech?
+Saved views	Uložená zobrazení
+Se&lect	&Vybrat
+Search	Hledání
+Search failed. 	Hledání selhalo. 
+Search text	Hledaný text
+Searching subfolders…	Hledám v podsložkách…
+Select &all\tCtrl+Num+	Vybrat &všechny\tCtrl+Num+
+Select all with the same &extension\tAlt+Num+	Vybrat všechny se stejnou &příponou\tAlt+Num+
+Select an item or open a file-system folder to insert its path.	Ve složce souborového systému vyberte položku nebo vložte cestu právě otevřené složky.
+Select by pattern	Vybrat skupinu
+Select files to compare.	Vyberte soubory k porovnání.
+Select ne&wer and hide identical files	Vybrat &novější a skrýt shodné soubory
+Select one file.	Vyberte jeden soubor.
+Select the item whose properties you want to view.	Vyberte položku, jejíž vlastnosti chcete zobrazit.
+Select the items to copy to the clipboard.	Vyberte položky, které chcete zkopírovat do schránky.
+Select the items to delete.	Vyberte položky k odstranění.
+Select the items to transfer in the active pane.	V aktivním panelu vyberte položky k přenosu.
+Select two files in the active pane or one in each pane. A single selected file can be compared with the file of the same name in the other pane.	Označte dva soubory v aktivním panelu nebo jeden v každém panelu. Jeden označený soubor lze porovnat se souborem stejného názvu v protějším panelu.
+Select two files.	Vyberte dva soubory.
+Selection lists (*.txt)	Seznamy výběru (*.txt)
+Select…	Vybrat…
+Settings file	Soubor nastavení
+Settings files (*.ini)	Soubory nastavení (*.ini)
+Shorten the long path or keep no more than 100 favorite folders.	Zkraťte dlouhou cestu nebo ponechte nejvýše 100 oblíbených složek.
+Show &hidden items	&Zobrazovat skryté položky
+Show results	Zobrazit výsledky
+Showing 	Zobrazeno 
+Size (B)	Velikost (B)
+Small icons	Malé ikony
+Some characters cannot be saved in the file's original encoding.	Některé znaky nelze uložit v původním kódování souboru.
+Status and direction	Stav a směr
+Stop	Zastavit
+Stopped. 	Zastaveno. 
+Stopping search…	Zastavuji hledání…
+Stopping the copy…	Zastavuji kopírování…
+Stopping the current operation…	Zastavuji probíhající operaci…
+Stopping… 	Zastavuji… 
+Subfolders	Podsložky
+T&ools	Nás&troje
+The comparison has been refreshed after saving. The plan retains the steps that still apply.	Uložené změny z porovnání byly načteny. Plán obsahuje dosud platné kroky.
+The edited text exceeded the comparison limit.	Upravovaný text překročil rozsah porovnání.
+The file has been saved. Previous copy: 	Soubor je uložen. Předchozí kopie: 
+The file has changed on disk. Your edits are still in the editor.	Soubor byl mezitím změněn. Rozpracovaný text je stále v editoru.
+The file was created, but the editor could not be started.	Soubor byl vytvořen. Editor se nepodařilo spustit.
+The files exceed the text preview limit.	Soubory překračují rozsah textového náhledu.
+The files have different contents.	Obsah souborů se liší.
+The files have identical contents.	Soubory mají stejný obsah.
+The files were compared byte by byte.	Soubory byly porovnány po bajtech.
+The list is full. Remove one of the saved folders first.	Seznam je plný. Nejprve odeberte některou uloženou složku.
+The new language will be used the next time DvouPanel starts.	Nový jazyk se použije při příštím spuštění.
+The path is too long for the command line.	Cesta se do příkazového řádku nevejde.
+The result exceeds the list capacity.	Výsledek přesahuje kapacitu seznamu.
+The selected file could not be opened as text.	Vybraný soubor nelze otevřít jako text.
+The text matches. The encoding or line endings differ.	Text je shodný. Liší se kódování nebo konce řádků.
+There is no remembered selection for this folder.	Pro tuto složku není zapamatovaný žádný výběr.
+There is not enough memory for this operation.	Pro tuto operaci není dost paměti.
+This PC	Tento počítač
+This folder is already in your favorites.	Tato složka už je v oblíbených.
+Tiles	Dlaždice
+Unsaved changes	Změny v porovnání
+Up one level (Backspace)	Úroveň výše (Backspace)
+Use Save to write your changes.	Změny se zapíší tlačítkem Uložit.
+Use Windows accent color	Používat barvu zvýraznění z Windows
+Use {left} and {right} for the paths. Without placeholders, both paths are appended.	Pro cesty použijte {left} a {right}. Bez zástupných značek se obě cesty přidají na konec.
+Videos	Videa
+View (F3)	Zobrazit (F3)
+View mode	Režim zobrazení
+Windows File Explorer &Options…	&Možnosti Průzkumníka Windows…
+Windows could not create the Explorer pane.	Windows nemohl vytvořit panel Průzkumníka.
+Windows error 	Chyba Windows 
+Windows folder	Složka Windows
+Windows location	Umístění Windows
+You can save up to 100 favorite folders.	Uložit lze nejvýše 100 oblíbených složek.
+\nCopy to the left: 	\nKopírovat doleva: 
+\nFiles to replace: 	\nNahrazené soubory: 
+\nHidden by filter: 	\nSkryto filtrem: 
+\nRight: 	\nVpravo: 
+\n\nCopy to the right: 	\n\nKopírovat doprava: 
+\n\nItems: 	\n\nPočet položek: 
+\n\nLeft: 	\n\nVlevo: 
+\n\nNew files: 	\n\nNové soubory: 
+\n\nPrevious copy: 	\n\nPředchozí kopie: 
+\n\nTo\n	\n\nKam\n
+\r\nInaccessible folders or conflicts: 	\r\nNepřístupné složky či střety: 
+~ changed    − left only    + right only	~ změna    − jen vlevo    + jen vpravo
+← Plan leftward	← Směr doleva
