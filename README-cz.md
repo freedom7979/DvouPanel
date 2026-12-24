@@ -1,10 +1,10 @@
-# DvouPanel 0.9.1
+# DvouPanel 0.9.2
 
 DvouPanel je dvoupanelový správce souborů pro Windows 10 od verze 1703 a Windows 11 (x64). Oba panely používají systémový seznam souborů a mají vlastní záložky. Při prvním spuštění se vlevo otevřou Dokumenty a vpravo Stažené soubory. Aktivní panel má zvýrazněný rámeček.
 
 ## Instalace a spuštění
 
-- **Instalace pro aktuálního uživatele.** Spusťte `DvouPanel-Setup-0.9.1.exe`. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
+- **Instalace pro aktuálního uživatele.** Spusťte `DvouPanel-Setup-0.9.2.exe`. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
 - **Přenosná verze.** Rozbalte archiv do složky s právem zápisu a spusťte `DvouPanel.exe`. Vedle programu ponechte složku `lang` a soubory `README-cz.md` a `README-en.md` pro překlady a nápovědu pod F1.
 
 ## Umístění a záložky
@@ -25,7 +25,7 @@ Tlačítko `\` přejde na kořen aktuálního disku nebo síťového sdílení. 
 
 ## Registr Windows
 
-V nabídce **Umístění…** v kterémkoli panelu vyberte **Registry**. Otevřete jednu z hlavních větví Windows a procházejte její klíče. Seznam ukazuje podklíče a názvy, typy a data hodnot. Přes **Ctrl+L** můžete zadat například cestu `registry:\HKEY_CURRENT_USER\Software`. Otevřené klíče se obnovují spolu s ostatními záložkami.
+V nabídce **Umístění…** v kterémkoli panelu vyberte **Registry**. Otevřete jednu z hlavních větví Windows a procházejte její klíče. Seznam ukazuje podklíče a názvy, typy a data hodnot. Přes **Ctrl+L** můžete zadat například cestu `registry:\HKEY_CURRENT_USER\Software`. Otevřené klíče se obnovují spolu s ostatními záložkami. V panelech i ve výsledcích hledání mají klíče ikonu složky a hodnoty ikony podle typu dat.
 
 - **Ctrl+S** filtruje názvy klíčů a hodnot v otevřeném klíči. Zadejte část názvu nebo masku, například `*nastaveni*`. **Esc** filtr zruší.
 - **Alt+F7** v registru otevře hledání od aktuálního klíče. Lze hledat v názvech klíčů, názvech hodnot i datech hodnot v podklíčích. Vybraný výsledek otevřete tlačítkem **Přejít na klíč**. **Nástroje → Hledat v registru…** je dostupné i ze seznamu souborů. Hledání v datech čte hodnoty do velikosti 1 MiB.

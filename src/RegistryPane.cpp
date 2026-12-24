@@ -1,4 +1,5 @@
 #include "RegistryPane.h"
+#include "RegistryIcons.h"
 
 #include "DialogAppearance.h"
 #include "Localize.h"
@@ -195,6 +196,7 @@ HRESULT RegistryPane::Create(HWND parent) {
     const PCWSTR labels[]{L10n(L"Name"), L10n(L"Type"), L10n(L"Data")};
     constexpr int widths[]{220, 112, 320};
     const UINT dpi = GetDpiForWindow(window_);
+    SetDpi(dpi);
     for (int i = 0; i < static_cast<int>(std::size(labels)); ++i) {
         LVCOLUMNW column{};
         column.mask = LVCF_TEXT | LVCF_WIDTH;
@@ -204,6 +206,10 @@ HRESULT RegistryPane::Create(HWND parent) {
     }
     ThemeControls(parent);
     return S_OK;
+}
+
+void RegistryPane::SetDpi(UINT dpi) {
+    if (window_) RegistryIcons::Apply(window_, dpi);
 }
 
 void RegistryPane::Close() {
@@ -270,9 +276,10 @@ HRESULT RegistryPane::Render() {
             if (!match) continue;
         }
         LVITEMW item{};
-        item.mask = LVIF_TEXT;
+        item.mask = LVIF_TEXT | LVIF_IMAGE;
         item.iItem = static_cast<int>(visible_.size());
         item.pszText = const_cast<PWSTR>(name);
+        item.iImage = RegistryIcons::Index(entry.key, entry.type);
         const int row = ListView_InsertItem(window_, &item);
         if (row < 0) {
             result = E_OUTOFMEMORY;

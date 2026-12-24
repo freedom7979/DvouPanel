@@ -17,6 +17,7 @@ public:
     HRESULT Create(HWND parent);
     void Close();
     HWND Window() const { return window_; }
+    void SetDpi(UINT dpi);
     HRESULT Refresh(const std::wstring& path, const std::wstring& filter = {});
     HRESULT SetFilter(const std::wstring& filter);
 

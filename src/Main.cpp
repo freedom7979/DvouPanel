@@ -752,7 +752,10 @@ private:
             apply(command_);
             apply(tooltip_);
         }
-        for (auto& side : sides_) side.pathBar.SetFont(regular ? regular : font_, dpi_);
+        for (auto& side : sides_) {
+            side.pathBar.SetFont(regular ? regular : font_, dpi_);
+            for (auto& tab : side.folders) tab->registry.SetDpi(dpi_);
+        }
         if (regular) {
             if (font_) DeleteObject(font_);
             font_ = regular;

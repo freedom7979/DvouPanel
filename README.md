@@ -1,4 +1,4 @@
-# DvouPanel 0.9.1
+# DvouPanel 0.9.2
 
 [Český návod](README-cz.md)
 
@@ -6,7 +6,7 @@ DvouPanel is a dual-pane file manager for Windows 10 version 1703 or later and W
 
 ## Installing and running
 
-- **Install for this user.** Run `DvouPanel-Setup-0.9.1.exe`. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
+- **Install for this user.** Run `DvouPanel-Setup-0.9.2.exe`. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
 - **Run without installing.** Extract the portable archive into a writable folder and run `DvouPanel.exe`. Keep `lang`, `README-en.md`, and `README-cz.md` alongside it for localization and F1 help.
 
 ## Locations and tabs
@@ -27,7 +27,7 @@ Click **\\** to open the drive or share root. Click **..** or press **Backspace*
 
 ## Windows Registry
 
-Choose **Registry** in **Locations…** in either pane. Open one of the Windows hives and browse its keys. The list shows subkeys and the names, types and data of values. You can also enter a path such as `registry:\HKEY_CURRENT_USER\Software` using **Ctrl+L**. Registry locations are restored with the other tabs.
+Choose **Registry** in **Locations…** in either pane. Open one of the Windows hives and browse its keys. The list shows subkeys and the names, types and data of values. You can also enter a path such as `registry:\HKEY_CURRENT_USER\Software` using **Ctrl+L**. Registry locations are restored with the other tabs. In the panes and search results, keys have folder icons and values have icons based on their data type.
 
 - **Ctrl+S** filters key and value names in the current key. Enter part of a name or a wildcard such as `*settings*`. **Esc** clears the filter.
 - **Alt+F7** opens Registry search at the current key when the active pane shows the Registry. Search key names, value names, or value data recursively. Choose **Go to key** to open a result. **Tools → Find in the Registry…** is available from the file view as well. Value data search reads up to 1 MiB per value.

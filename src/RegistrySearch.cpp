@@ -3,6 +3,7 @@
 #include "DialogDpi.h"
 #include "Localize.h"
 #include "Registry.h"
+#include "RegistryIcons.h"
 
 #include <commctrl.h>
 #include <atomic>
@@ -227,6 +228,7 @@ private:
             SendMessageW(mode_, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L10n(caption)));
         SendMessageW(mode_, CB_SETCURSEL, 0, 0);
         ListView_SetExtendedListViewStyle(list_, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+        RegistryIcons::Apply(list_, dpi_);
         const PCWSTR labels[]{L10n(L"Name"), L10n(L"Type"), L10n(L"Registry key"), L10n(L"Data")};
         const int widths[]{170, 116, 365, 250};
         for (size_t i = 0; i < ARRAYSIZE(labels); ++i) {
@@ -361,9 +363,11 @@ private:
 
     void DisplayItem(NMLVDISPINFOW& info) {
         auto& item = info.item;
-        if (!(item.mask & LVIF_TEXT) || !item.pszText || item.cchTextMax <= 0 || item.iItem < 0 ||
-            static_cast<size_t>(item.iItem) >= results_.size()) return;
-        auto& match = results_[item.iItem];
+        if (item.iItem < 0 || static_cast<size_t>(item.iItem) >= results_.size()) return;
+        const auto& match = results_[item.iItem];
+        if ((item.mask & LVIF_IMAGE) && item.iSubItem == 0)
+            item.iImage = RegistryIcons::Index(!match.type, match.type.value_or(REG_NONE));
+        if (!(item.mask & LVIF_TEXT) || !item.pszText || item.cchTextMax <= 0) return;
         PCWSTR text = L"";
         switch (item.iSubItem) {
         case 0: text = match.name.empty() ? L10n(L"(Default)") : match.name.c_str(); break;
@@ -413,6 +417,7 @@ private:
             dpi_ = HIWORD(w);
             if (list_) {
                 SetFont();
+                RegistryIcons::Apply(list_, dpi_);
                 for (int i = 0; i < 4; ++i)
                     ListView_SetColumnWidth(list_, i, MulDiv(ListView_GetColumnWidth(list_, i), dpi_, previous));
             }
