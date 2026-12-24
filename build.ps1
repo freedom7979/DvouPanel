@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $src = Join-Path $PSScriptRoot 'src'
 $build = (New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot 'build')).FullName
 $exe = Join-Path $PSScriptRoot 'DvouPanel.exe'
-$sources = @('Main.cpp', 'Pane.cpp', 'Transfer.cpp', 'Places.cpp', 'Settings.cpp', 'TabInput.cpp', 'FileActions.cpp', 'Viewer.cpp', 'CommandLine.cpp', 'FolderViews.cpp', 'ViewEditor.cpp', 'Search.cpp', 'Compare.cpp', 'DiffViewer.cpp', 'DiffFileSave.cpp', 'Sync.cpp', 'Localize.cpp', 'PanelSelection.cpp', 'PanelClipboard.cpp', 'PanelCompare.cpp', 'PathBar.cpp', 'Appearance.cpp', 'MenuAppearance.cpp', 'ExternalTools.cpp') | ForEach-Object { Join-Path $src $_ }
+$sources = @('Main.cpp', 'Pane.cpp', 'Transfer.cpp', 'Places.cpp', 'Settings.cpp', 'TabInput.cpp', 'FileActions.cpp', 'Viewer.cpp', 'CommandLine.cpp', 'FolderViews.cpp', 'ViewEditor.cpp', 'Search.cpp', 'Compare.cpp', 'DiffViewer.cpp', 'DiffFileSave.cpp', 'Sync.cpp', 'Localize.cpp', 'PanelSelection.cpp', 'PanelClipboard.cpp', 'PanelCompare.cpp', 'PathBar.cpp', 'Appearance.cpp', 'MenuAppearance.cpp', 'ExternalTools.cpp', 'Registry.cpp', 'RegistryPane.cpp', 'RegistrySearch.cpp') | ForEach-Object { Join-Path $src $_ }
 $libraries = @('gdi32', 'comctl32', 'shell32', 'uuid', 'ole32', 'user32', 'shlwapi', 'pathcch', 'comdlg32', 'propsys', 'uxtheme', 'dwmapi', 'advapi32', 'runtimeobject')
 
 # Prefer the active Visual Studio developer environment when no toolchain is specified.

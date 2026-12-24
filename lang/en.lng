@@ -352,3 +352,41 @@ You can save up to 100 favorite folders.	You can save up to 100 favorite folders
 \r\nInaccessible folders or conflicts: 	\r\nInaccessible folders or conflicts: 
 ~ changed    − left only    + right only	~ changed    − left only    + right only
 ← Plan leftward	← Plan leftward
+Registry	Registry
+Could not open this Registry key.	Could not open this Registry key.
+New registry &key…\tF7	New registry &key…\tF7
+&Rename registry key…\tF2	&Rename registry key…\tF2
+New registry &value…\tShift+F4	New registry &value…\tShift+F4
+Edit re&gistry value…\tF4	Edit re&gistry value…\tF4
+Delete registr&y item…\tDel / F8	Delete registr&y item…\tDel / F8
+&Find…\tAlt+F7	&Find…\tAlt+F7
+Find in the &Registry…	Find in the &Registry…
+(Default)	(Default)
+Could not delete the registry item.	Could not delete the registry item.
+Could not change the registry.	Could not change the registry.
+Could not read the registry value.	Could not read the registry value.
+Could not refresh the registry view.	Could not refresh the registry view.
+Data	Data
+Edit registry value	Edit registry value
+New registry key	New registry key
+New registry value	New registry value
+Permanently delete this registry key and all of its contents?	Permanently delete this registry key and all of its contents?
+Permanently delete this registry value?	Permanently delete this registry value?
+Registry key name	Registry key name
+Registry key	Registry key
+Rename registry key	Rename registry key
+Type	Type
+Value name (empty for the default value)	Value name (empty for the default value)
+Windows Registry	Windows Registry
+Search Registry	Search Registry
+Go to key	Go to key
+Key and value names	Key and value names
+Key names	Key names
+Value names	Value names
+Value data	Value data
+Names and value data	Names and value data
+Enter a Registry key path.	Enter a Registry key path.
+Searching Registry keys…	Searching Registry keys…
+Result limit reached. 	Result limit reached. 
+Matches: 	Matches: 
+, keys checked: 	, keys checked: 

@@ -1,5 +1,6 @@
 #include "Places.h"
 #include "Localize.h"
+#include "Registry.h"
 
 #include <windows.h>
 #include <shlobj.h>
@@ -88,6 +89,7 @@ void AddQuickAccess(std::vector<Place>& places) {
 }
 
 std::wstring DisplayFolderPath(const std::wstring& path) {
+    if (SamePath(path, Registry::Root)) return L10n(L"Registry");
     const PCWSTR parsingName = !_wcsnicmp(path.c_str(), L"shell:::", 8) ? path.c_str() + 6 : path.c_str();
     if (SamePath(parsingName, ComputerFolder)) return L10n(L"This PC");
     if (SamePath(parsingName, NetworkFolder)) return L10n(L"Network");
@@ -109,6 +111,7 @@ std::wstring DisplayFolderPath(const std::wstring& path) {
 std::wstring FolderLabel(const std::wstring& path) {
     const auto display = DisplayFolderPath(path);
     if (display != path) return display;
+    if (Registry::IsPath(path)) return Registry::Label(path);
     const auto trimmed = WithoutTrailingSeparators(path);
     const auto last = trimmed.find_last_of(L"\\/");
     if (last == std::wstring_view::npos) return std::wstring(trimmed);
@@ -126,6 +129,7 @@ std::vector<Place> BuildPlaces(const std::vector<std::wstring>& favorites) {
     }
     Add(places, L10n(L"Network"), NetworkFolder);
     Add(places, L10n(L"Recycle Bin"), RecycleBinFolder);
+    Add(places, L10n(L"Registry"), Registry::Root);
     for (const auto& path : favorites)
         Add(places, FolderLabel(path) + L10n(L" (Favorites)"), path);
     AddQuickAccess(places);

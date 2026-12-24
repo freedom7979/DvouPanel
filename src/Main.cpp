@@ -12,6 +12,9 @@
 #include "Pane.h"
 #include "PathBar.h"
 #include "Places.h"
+#include "Registry.h"
+#include "RegistryPane.h"
+#include "RegistrySearch.h"
 #include "Search.h"
 #include "Settings.h"
 #include "Sync.h"
@@ -55,7 +58,8 @@ enum Command {
     SelectGroup = 370, DeselectGroup, SelectAll, DeselectAll, InvertSelection, SelectByExtension,
     RememberSelection, RestoreSelection, SaveSelection, LoadSelection,
     CopyNames, CopyPaths, CopyDetails, CopyPathsAndDetails, CompareFolders, SelectNewerAndHideIdentical,
-    OpenInOtherPane, RecentFolders, CommandHistory, OpenNameFilter, ClearNameFilter
+    OpenInOtherPane, RecentFolders, CommandHistory, OpenNameFilter, ClearNameFilter,
+    RegistryNewKey, RegistryRenameKey, RegistryNewValue, RegistryEditValue, RegistryDeleteItem, RegistryFind
 };
 constexpr FolderViewStyle viewStyles[]{FolderViewStyle::ExtraLarge, FolderViewStyle::Large,
     FolderViewStyle::Medium, FolderViewStyle::Small, FolderViewStyle::List, FolderViewStyle::Details,
@@ -440,8 +444,19 @@ struct FolderTab {
         if (host) DestroyWindow(host);
     }
 
+    bool InRegistry() const { return Registry::IsPath(path); }
+    bool Busy() const { return !InRegistry() && pane.Busy(); }
+    bool HasFileView() const { return !InRegistry() && !pane.Busy(); }
+    HWND ViewWindow() const { return InRegistry() ? registry.Window() : host; }
+    bool OwnsView(HWND focused) const {
+        return InRegistry() ? focused && focused == registry.Window() : pane.Owns(focused);
+    }
+
     std::wstring path;
     Pane pane;
+    RegistryPane registry;
+    std::vector<std::wstring> registryHistory;
+    size_t registryHistoryIndex = 0;
     HWND host = nullptr;
     UINT_PTR id = 0;
     bool initializing = false;
@@ -514,7 +529,8 @@ public:
         const bool shift = GetKeyState(VK_SHIFT) < 0;
         const HWND focused = GetFocus();
         Side& side = sides_[active_];
-        const bool inView = side.Current().pane.Owns(focused);
+        const bool inView = side.Current().OwnsView(focused);
+        const bool inRegistry = side.Current().InRegistry();
         const bool inAddress = focused == side.pathBar.Edit();
         const bool inCommand = focused == command_;
         const bool inFilter = focused == side.filter;
@@ -608,6 +624,21 @@ public:
                     if (!repeat) RunCommand(SwitchPane);
                     return true;
                 }
+                if (inRegistry && inView && !ctrl && !alt) {
+                    int registryCommand = 0;
+                    if (!shift && key == VK_RETURN) {
+                        if (!repeat) OpenRegistrySelection(active_);
+                        return true;
+                    }
+                    if (!shift && key == VK_F2) registryCommand = RegistryRenameKey;
+                    if (key == VK_F4) registryCommand = shift ? RegistryNewValue : RegistryEditValue;
+                    if (!shift && key == VK_F7) registryCommand = RegistryNewKey;
+                    if (key == VK_DELETE || (!shift && key == VK_F8)) registryCommand = RegistryDeleteItem;
+                    if (registryCommand) {
+                        if (!repeat) RunCommand(registryCommand);
+                        return true;
+                    }
+                }
                 constexpr int functionCommands[]{ViewFile, EditFile, Copy, Move, NewFolder};
                 if (!ctrl && !alt && shift && key == VK_F4) {
                     if (!repeat) RunCommand(NewFile);
@@ -639,7 +670,7 @@ public:
                 }
             }
         }
-        if (inView) return side.Current().pane.Translate(&msg) == S_OK;
+        if (inView && !inRegistry) return side.Current().pane.Translate(&msg) == S_OK;
         if (msg.message == WM_KEYDOWN && msg.wParam == VK_TAB && !ctrl && !alt) {
             if ((inAddress || inCommand || inFilter) && !shift) FocusSide(active_);
             else SetFocus(GetNextDlgTabItem(window_, focused, shift));
@@ -654,7 +685,7 @@ public:
         if (!focused) return;
         for (int i = 0; i < 2; ++i) {
             const Side& side = sides_[i];
-            if (side.Current().pane.Owns(focused) || side.pathBar.Owns(focused) ||
+            if (side.Current().OwnsView(focused) || side.pathBar.Owns(focused) ||
                 side.locations == focused || side.tabs == focused || side.plus == focused ||
                 side.filter == focused || side.filterClose == focused ||
                 std::find(side.navigation.begin(), side.navigation.end(), focused) !=
@@ -675,6 +706,7 @@ private:
     UINT dpi_ = 96;
     UINT_PTR nextTabId_ = 0;
     int active_ = 0;
+    int registrySearchSide_ = 0;
     int compactFocus_ = -1;
     bool operating_ = false;
     bool startupFocus_ = true;
@@ -715,6 +747,7 @@ private:
             for (auto& side : sides_) {
                 for (HWND control : {side.locations, side.tabs, side.plus, side.filter, side.filterClose}) apply(control);
                 for (HWND button : side.navigation) apply(button);
+                for (auto& tab : side.folders) apply(tab->registry.Window());
             }
             apply(command_);
             apply(tooltip_);
@@ -845,8 +878,10 @@ private:
     void SizeHost(Side& side) {
         const RECT& box = side.viewBounds;
         FolderTab& tab = side.Current();
-        if (!tab.host) return;
-        MoveWindow(tab.host, box.left, box.top, box.right - box.left, box.bottom - box.top, TRUE);
+        const auto view = tab.ViewWindow();
+        if (!view) return;
+        MoveWindow(view, box.left, box.top, box.right - box.left, box.bottom - box.top, TRUE);
+        if (tab.InRegistry()) return;
         RECT bounds{};
         GetClientRect(tab.host, &bounds);
         tab.pane.Resize(bounds);
@@ -863,28 +898,59 @@ private:
         else TabCtrl_SetItem(side.tabs, static_cast<int>(index), &item);
     }
 
+    HRESULT CreateFileView(int i) {
+        auto& side = sides_[i];
+        auto& tab = side.Current();
+        if (tab.host) return S_OK;
+        const auto& box = side.viewBounds;
+        tab.host = CreateWindowExW(0, WC_STATICW, L"", WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
+                                   box.left, box.top, box.right - box.left, box.bottom - box.top,
+                                   window_, nullptr, GetModuleHandleW(nullptr), nullptr);
+        if (!tab.host) return HRESULT_FROM_WIN32(GetLastError());
+        tab.id = ++nextTabId_;
+        const HRESULT result = tab.pane.Create(tab.host, window_, navigationChanged, tab.id,
+                                               settings_.showHidden, settings_.compactView);
+        if (FAILED(result)) {
+            DestroyWindow(tab.host);
+            tab.host = nullptr;
+        }
+        return result;
+    }
+
+    HRESULT CreateRegistryView(FolderTab& tab) {
+        if (tab.registry.Window()) return S_OK;
+        const auto result = tab.registry.Create(window_);
+        if (SUCCEEDED(result) && font_)
+            SendMessageW(tab.registry.Window(), WM_SETFONT, reinterpret_cast<WPARAM>(font_), FALSE);
+        return result;
+    }
+
     HRESULT ShowTab(int i) {
         Side& side = sides_[i];
         FolderTab& tab = side.Current();
-        if (!tab.host) {
-            tab.host = CreateWindowExW(0, WC_STATICW, L"", WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
-                                       0, 0, 0, 0, window_, nullptr, GetModuleHandleW(nullptr), nullptr);
-            if (!tab.host) return HRESULT_FROM_WIN32(GetLastError());
-            SizeHost(side);
-            tab.id = ++nextTabId_;
-            HRESULT result = tab.pane.Create(tab.host, window_, navigationChanged, tab.id,
-                                             settings_.showHidden, settings_.compactView);
-            if (FAILED(result)) {
-                DestroyWindow(tab.host);
-                tab.host = nullptr;
-                return result;
+        if (tab.InRegistry()) {
+            if (!tab.registry.Window()) {
+                auto result = CreateRegistryView(tab);
+                if (FAILED(result)) return result;
+                tab.path = Registry::Normalize(tab.path);
+                if (tab.path.empty()) tab.path = Registry::Root;
+                result = tab.registry.Refresh(tab.path, tab.filterText);
+                if (FAILED(result)) {
+                    tab.path = Registry::Root;
+                    result = tab.registry.Refresh(tab.path);
+                }
+                if (FAILED(result)) return result;
+                tab.registryHistory = {tab.path};
+                UpdateTabLabel(i, side.selected);
             }
+        } else if (!tab.host) {
+            const auto result = CreateFileView(i);
+            if (FAILED(result)) return result;
             tab.initializing = true;
-            result = tab.pane.Navigate(tab.path.c_str());
-            if (FAILED(result)) UseFallback(tab);
+            if (FAILED(tab.pane.Navigate(tab.path.c_str()))) UseFallback(tab);
         }
         SizeHost(side);
-        if (!tab.pane.ChangingLayout()) ShowWindow(tab.host, SW_SHOWNA);
+        if (tab.InRegistry() || !tab.pane.ChangingLayout()) ShowWindow(tab.ViewWindow(), SW_SHOWNA);
         UpdateAddress(i);
         UpdateFilterBar(i);
         return S_OK;
@@ -905,7 +971,7 @@ private:
             ApplyNameFilter(i);
             KillTimer(window_, filterTimer + i);
             const size_t previous = side.selected;
-            HWND old = side.Current().host;
+            HWND old = side.Current().ViewWindow();
             side.selected = index;
             const HRESULT result = ShowTab(i);
             if (FAILED(result)) {
@@ -1008,7 +1074,9 @@ private:
     void FocusSide(int index) {
         SetActive(index);
         auto& side = sides_[index];
-        if (FAILED(side.Current().pane.Focus())) SetFocus(side.pathBar.Window());
+        auto& tab = side.Current();
+        if (tab.InRegistry()) SetFocus(tab.registry.Window());
+        else if (FAILED(tab.pane.Focus())) SetFocus(side.pathBar.Window());
     }
 
     void UpdateAddress(int i) {
@@ -1053,11 +1121,74 @@ private:
     }
 
     bool CanTransfer() const {
-        return !operating_ && !sides_[0].Current().pane.Busy() && !sides_[1].Current().pane.Busy();
+        return !operating_ && sides_[0].Current().HasFileView() && sides_[1].Current().HasFileView();
+    }
+
+    bool BrowseRegistry(int i, const std::wstring& requested, bool remember = true, bool focus = true) {
+        auto& side = sides_[i];
+        auto& tab = side.Current();
+        if (tab.pane.ChangingLayout()) return false;
+        const auto path = Registry::Normalize(requested);
+        const bool same = SameFolderViewPath(path, tab.path);
+        HRESULT result = path.empty() ? E_INVALIDARG : CreateRegistryView(tab);
+        if (SUCCEEDED(result)) result = tab.registry.Refresh(path, same ? tab.filterText : std::wstring{});
+        if (FAILED(result)) {
+            Error(L10n(L"Could not open this Registry key."), result);
+            return false;
+        }
+        if (!same) {
+            if (!tab.InRegistry()) {
+                if (tab.host) ShowWindow(tab.host, SW_HIDE);
+                tab.registryHistory.clear();
+            }
+            tab.path = path;
+            tab.filterShown = false;
+            tab.filterText.clear();
+            KillTimer(window_, filterTimer + i);
+            if (remember) {
+                if (!tab.registryHistory.empty()) tab.registryHistory.resize(tab.registryHistoryIndex + 1);
+                tab.registryHistory.push_back(path);
+                tab.registryHistoryIndex = tab.registryHistory.size() - 1;
+            }
+            UpdateTabLabel(i, side.selected);
+        }
+        UpdateFilterBar(i);
+        SizeHost(side);
+        ShowWindow(tab.registry.Window(), SW_SHOWNA);
+        UpdateAddress(i);
+        if (focus) FocusSide(i);
+        return true;
+    }
+
+    void OpenRegistrySelection(int i) {
+        const auto key = sides_[i].Current().registry.SelectedKey();
+        if (!key.empty()) BrowseRegistry(i, key);
+        else if (sides_[i].Current().registry.CanEdit()) RunRegistryCommand(i, RegistryEditValue);
     }
 
     void Navigate(int i, int command) {
-        Pane& pane = sides_[i].Current().pane;
+        auto& tab = sides_[i].Current();
+        if (tab.InRegistry()) {
+            if (command == ThisPC) NavigatePath(i, ComputerFolder, false);
+            else if (command == Root) BrowseRegistry(i, Registry::Root);
+            else if (command == Up) {
+                const auto parent = Registry::Parent(tab.path);
+                if (!parent.empty()) BrowseRegistry(i, parent);
+                else FocusSide(i);
+            } else if (command == Back || command == Forward) {
+                const auto index = tab.registryHistoryIndex;
+                if (command == Back && index == 0) {
+                    const auto previous = tab.pane.Location();
+                    if (!previous.empty()) NavigatePath(i, previous, false);
+                } else {
+                    const auto target = command == Back ? index - 1 : index + 1;
+                    if (target < tab.registryHistory.size() && BrowseRegistry(i, tab.registryHistory[target], false))
+                        tab.registryHistoryIndex = target;
+                }
+            }
+            return;
+        }
+        Pane& pane = tab.pane;
         if (pane.ChangingLayout()) return;
         SetActive(i);
         HRESULT result = S_OK;
@@ -1084,14 +1215,26 @@ private:
 
     void NavigatePath(int i, const std::wstring& path, bool fromAddress, bool focus = true) {
         Side& side = sides_[i];
-        if (side.Current().pane.ChangingLayout()) return;
+        auto& tab = side.Current();
+        if (tab.pane.ChangingLayout()) return;
+        if (Registry::IsPath(path) || !_wcsicmp(path.c_str(), L10n(L"Registry"))) {
+            BrowseRegistry(i, Registry::IsPath(path) ? path : Registry::Root, true, focus);
+            return;
+        }
+        const bool leavingRegistry = tab.InRegistry();
         PCWSTR destination = path.c_str();
         if (!_wcsicmp(destination, L10n(L"This PC"))) destination = ComputerFolder;
         else if (!_wcsicmp(destination, L10n(L"Network"))) destination = NetworkFolder;
         else if (!_wcsicmp(destination, L10n(L"Recycle Bin"))) destination = RecycleBinFolder;
         else if (fromAddress && DisplayFolderPath(side.Current().path) == path)
             destination = side.Current().path.c_str();
-        const HRESULT result = side.Current().pane.Navigate(destination);
+        const auto oldFolder = tab.pane.Location();
+        auto result = leavingRegistry ? CreateFileView(i) : S_OK;
+        if (SUCCEEDED(result)) {
+            if (leavingRegistry && !oldFolder.empty() && SameFolderViewPath(oldFolder, destination))
+                result = tab.pane.SetNameFilter({});
+            else result = tab.pane.Navigate(destination);
+        }
         if (FAILED(result)) {
             Error(L10n(L"Could not open this folder."), result);
             if (fromAddress) {
@@ -1101,15 +1244,26 @@ private:
             }
             return;
         }
+        if (leavingRegistry) {
+            tab.path = destination;
+            tab.filterShown = false;
+            tab.filterText.clear();
+            KillTimer(window_, filterTimer + i);
+            ShowWindow(tab.registry.Window(), SW_HIDE);
+            ShowTab(i);
+            UpdateTabLabel(i, side.selected);
+        }
         if (focus) FocusSide(i);
     }
 
     void OpenFolderInOtherPane() {
-        if (!CanTransfer()) return;
         const auto& source = sides_[active_].Current();
         const int other = 1 - active_;
+        if (source.Busy() || sides_[other].Current().Busy()) return;
         std::wstring folder;
-        if (GetSelectedFolderPath(source.pane.Browser(), folder) != S_OK) folder = source.path;
+        if (source.InRegistry()) folder = source.registry.SelectedKey();
+        else GetSelectedFolderPath(source.pane.Browser(), folder);
+        if (folder.empty()) folder = source.path;
         if (!SameFolderViewPath(folder, sides_[other].Current().path))
             NavigatePath(other, folder, false, false);
     }
@@ -1131,8 +1285,12 @@ private:
 
     void ApplyNameFilter(int i) {
         auto& tab = sides_[i].Current();
-        if (operating_ || tab.pane.Busy()) return;
+        if (operating_ || tab.Busy()) return;
         KillTimer(window_, filterTimer + i);
+        if (tab.InRegistry()) {
+            tab.registry.SetFilter(tab.filterText);
+            return;
+        }
         const auto previous = tab.pane.NameFilter();
         if (previous == tab.filterText) return;
         const auto result = tab.pane.SetNameFilter(tab.filterText);
@@ -1147,9 +1305,9 @@ private:
         const int i = active_;
         auto& side = sides_[i];
         auto& tab = side.Current();
-        if (tab.pane.Busy()) return;
+        if (tab.Busy()) return;
         std::wstring folder;
-        if (FAILED(GetCurrentDirectoryPath(tab.pane.Browser(), folder))) {
+        if (!tab.InRegistry() && FAILED(GetCurrentDirectoryPath(tab.pane.Browser(), folder))) {
             Info(L10n(L"Open a file-system folder before using the quick filter."));
             return;
         }
@@ -1161,7 +1319,7 @@ private:
 
     void ClearFilter(int i) {
         auto& tab = sides_[i].Current();
-        if (!tab.filterShown || tab.pane.Busy()) return;
+        if (!tab.filterShown || tab.Busy()) return;
         tab.filterText.clear();
         ApplyNameFilter(i);
         if (tab.filterText.empty()) {
@@ -1210,7 +1368,7 @@ private:
             const auto& side = sides_[i];
             snapshot.panels[i].selected = side.selected;
             for (const auto& tab : side.folders) {
-                auto location = tab->pane.Location();
+                auto location = tab->InRegistry() ? tab->path : tab->pane.Location();
                 snapshot.panels[i].tabs.push_back(location.empty() ? tab->path : std::move(location));
             }
         }
@@ -1251,7 +1409,38 @@ private:
     }
 
     void RefreshView() {
-        sides_[active_].Current().pane.Refresh();
+        auto& tab = sides_[active_].Current();
+        if (tab.InRegistry()) {
+            const auto result = tab.registry.Refresh(tab.path, tab.filterText);
+            if (FAILED(result)) Error(L10n(L"Could not open this Registry key."), result);
+        } else tab.pane.Refresh();
+    }
+
+    void RunRegistryCommand(int i, int command) {
+        auto& tab = sides_[i].Current();
+        if (operating_ || !tab.InRegistry()) return;
+        SetActive(i);
+        auto& view = tab.registry;
+        operating_ = true;
+        bool changed = false;
+        switch (command) {
+        case RegistryNewKey: if (view.CanCreate()) changed = view.NewKey(window_); break;
+        case RegistryRenameKey: if (view.CanRename()) changed = view.RenameKey(window_); break;
+        case RegistryNewValue: if (view.CanCreate()) changed = view.NewValue(window_); break;
+        case RegistryEditValue: if (view.CanEdit()) changed = view.EditValue(window_); break;
+        case RegistryDeleteItem: if (view.CanDelete()) changed = view.DeleteItem(window_); break;
+        }
+        operating_ = false;
+        if (changed) {
+            for (auto& side : sides_) {
+                for (auto& other : side.folders) {
+                    if (other.get() != &tab && other->InRegistry() && other->registry.Window() &&
+                        SameFolderViewPath(other->path, tab.path))
+                        other->registry.Refresh(other->path, other->filterText);
+                }
+            }
+        }
+        FocusSide(i);
     }
 
     void RefreshHiddenItems() {
@@ -1268,8 +1457,9 @@ private:
     }
 
     void RunFileCommand(int command) {
-        Pane& pane = sides_[active_].Current().pane;
-        if (pane.Busy()) return;
+        auto& tab = sides_[active_].Current();
+        if (!tab.HasFileView()) return;
+        Pane& pane = tab.pane;
         auto* browser = pane.Browser();
         HRESULT result = S_OK;
         if (command == RemoveFiles || command == RemovePermanently) {
@@ -1317,8 +1507,9 @@ private:
     void LaunchCommand() {
         const auto text = WindowText(command_);
         if (text.find_first_not_of(L" \t") == std::wstring::npos) return;
-        const auto& pane = sides_[active_].Current().pane;
-        if (pane.Busy()) return;
+        const auto& tab = sides_[active_].Current();
+        if (!tab.HasFileView()) return;
+        const auto& pane = tab.pane;
         std::wstring directory;
         HRESULT result = GetCurrentDirectoryPath(pane.Browser(), directory);
         if (FAILED(result)) {
@@ -1382,7 +1573,7 @@ private:
 
     void ShowRecentFolders(int i) {
         auto& side = sides_[i];
-        if (operating_ || side.Current().pane.Busy() || settings_.recentFolders.empty()) return;
+        if (operating_ || side.Current().Busy() || settings_.recentFolders.empty()) return;
         SetActive(i);
         const auto folder = ChooseHistory(side.pathBar.RecentButton(), settings_.recentFolders, TPM_RIGHTALIGN);
         if (!folder.empty()) NavigatePath(i, folder, false);
@@ -1404,8 +1595,9 @@ private:
 
     void InsertPathInCommand() {
         std::wstring path;
-        auto& pane = sides_[active_].Current().pane;
-        if (pane.Busy()) return;
+        auto& tab = sides_[active_].Current();
+        if (!tab.HasFileView()) return;
+        auto& pane = tab.pane;
         const HRESULT result = GetCommandTargetPath(pane.Browser(), path);
         if (FAILED(result)) {
             Info(L10n(L"Select an item or open a file-system folder to insert its path."));
@@ -1426,6 +1618,10 @@ private:
     }
 
     void FindFiles() {
+        if (sides_[active_].Current().InRegistry()) {
+            FindRegistry();
+            return;
+        }
         std::wstring directory;
         auto& pane = sides_[active_].Current().pane;
         if (!pane.Busy()) GetCurrentDirectoryPath(pane.Browser(), directory);
@@ -1433,6 +1629,24 @@ private:
             auto* self = reinterpret_cast<MainWindow*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
             if (self) self->GoToSearchResult(path);
         });
+    }
+
+    void FindRegistry() {
+        registrySearchSide_ = active_;
+        const auto& tab = sides_[active_].Current();
+        ShowRegistrySearch(window_, tab.InRegistry() ? tab.path : Registry::Root,
+            [](HWND owner, const std::wstring& key, const std::wstring* valueName) {
+                auto* self = reinterpret_cast<MainWindow*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
+                if (!self || self->operating_) return;
+                const int index = self->registrySearchSide_;
+                SetForegroundWindow(owner);
+                if (!self->BrowseRegistry(index, key) || !valueName) return;
+                auto& tab = self->sides_[index].Current();
+                if (!tab.registry.Select(*valueName, false) && tab.filterShown) {
+                    self->ClearFilter(index);
+                    tab.registry.Select(*valueName, false);
+                }
+            });
     }
 
     void SelectSearchResult(FolderTab& tab) {
@@ -1449,7 +1663,7 @@ private:
 
     void GoToSearchResult(const std::wstring& path) {
         auto& tab = sides_[active_].Current();
-        if (operating_ || tab.pane.Busy()) return;
+        if (operating_ || !tab.HasFileView()) return;
         PIDLIST_ABSOLUTE raw = nullptr;
         HRESULT result = SHParseDisplayName(path.c_str(), nullptr, &raw, 0, nullptr);
         if (SUCCEEDED(result) && raw) {
@@ -1522,6 +1736,7 @@ private:
 
     void ManageViewRules() {
         auto& tab = sides_[active_].Current();
+        if (!tab.HasFileView()) return;
         FolderViewStyle style = FolderViewStyle::Details;
         ReadFolderView(tab.pane.Browser(), style);
         auto updated = Snapshot();
@@ -1595,7 +1810,7 @@ private:
 
     void RunSelectionCommand(int command) {
         auto& tab = sides_[active_].Current();
-        if (tab.pane.Busy()) return;
+        if (!tab.HasFileView()) return;
         auto* browser = tab.pane.Browser();
         HRESULT result = S_OK;
         PCWSTR failure = L10n(L"Could not change the selection.");
@@ -1663,7 +1878,7 @@ private:
         if (operating_) return;
         Side& side = sides_[active_];
         if (command >= ViewExtraLarge && command <= ViewContent) {
-            if (!side.Current().pane.Busy()) {
+            if (side.Current().HasFileView()) {
                 auto& tab = side.Current();
                 const auto style = viewStyles[command - ViewExtraLarge];
                 const HRESULT result = ChangeFolderView(tab.pane.Browser(), style);
@@ -1686,7 +1901,7 @@ private:
         case SwitchPane: FocusSide(1 - active_); break;
         case FocusAddress: side.pathBar.BeginEdit(true); break;
         case OpenAddress: NavigatePath(active_, WindowText(side.pathBar.Edit()), true); break;
-        case FocusCommand: SetFocus(command_); break;
+        case FocusCommand: if (side.Current().HasFileView()) SetFocus(command_); break;
         case ExecuteCommand: LaunchCommand(); break;
         case OpenInOtherPane: OpenFolderInOtherPane(); break;
         case RecentFolders: ShowRecentFolders(active_); break;
@@ -1703,6 +1918,11 @@ private:
         case ClearNameFilter: ClearFilter(active_); break;
         case InsertCommandPath: InsertPathInCommand(); break;
         case FindInFolders: FindFiles(); break;
+        case RegistryFind: FindRegistry(); break;
+        case RegistryNewKey: case RegistryRenameKey: case RegistryNewValue:
+        case RegistryEditValue: case RegistryDeleteItem:
+            RunRegistryCommand(active_, command);
+            break;
         case CompareFiles: case SynchronizeFolders: CompareOrSync(command == SynchronizeFolders); break;
         case CompareFolders: case SelectNewerAndHideIdentical:
             ComparePaneFolders(command == SelectNewerAndHideIdentical);
@@ -1717,7 +1937,7 @@ private:
         case ShowHiddenItems: ToggleHiddenItems(); break;
         case Help: OpenHelp(); break;
         case Properties: {
-            if (side.Current().pane.Busy()) break;
+            if (!side.Current().HasFileView()) break;
             const HRESULT result = ShowSelectionProperties(side.Current().pane.Browser());
             if (result == S_FALSE) Info(L10n(L"Select the item whose properties you want to view."));
             else if (FAILED(result)) Error(L10n(L"Could not display the properties."), result);
@@ -1746,6 +1966,7 @@ private:
                 if (tab.id != id) continue;
                 const bool changingLayout = tab.pane.ChangingLayout();
                 if (tab.pane.ContinueLayoutChange(result)) return;
+                if (tab.InRegistry()) return;
                 if (SUCCEEDED(result)) {
                     tab.initializing = false;
                     auto location = tab.pane.Location();
@@ -1779,7 +2000,7 @@ private:
                 if (changingLayout && j == side.selected) ShowWindow(tab.host, SW_SHOWNA);
                 if (j == side.selected) UpdateAddress(i);
                 RestoreFocusAfterCompact();
-                if (startupFocus_ && CanTransfer()) {
+                if (startupFocus_ && !sides_[0].Current().Busy() && !sides_[1].Current().Busy()) {
                     startupFocus_ = false;
                     FocusSide(active_);
                 }
@@ -1869,17 +2090,29 @@ private:
             };
             enabled(Copy, CanTransfer());
             enabled(Move, CanTransfer());
-            const bool ready = !side.Current().pane.Busy();
-            enabled(OpenInOtherPane, CanTransfer());
+            const auto& tab = side.Current();
+            const bool ready = !tab.Busy();
+            const bool files = tab.HasFileView();
+            enabled(OpenInOtherPane, ready && !sides_[1 - active_].Current().Busy());
             enabled(RecentFolders, ready && !settings_.recentFolders.empty());
             enabled(CommandHistory, !settings_.commandHistory.empty());
             enabled(OpenNameFilter, ready);
             enabled(ClearNameFilter, ready && side.Current().filterShown);
+            enabled(FocusCommand, files);
+            enabled(InsertCommandPath, files);
+            enabled(ManageFolderViews, files);
+            enabled(CompareFiles, CanTransfer());
+            enabled(SynchronizeFolders, CanTransfer());
             for (UINT id : {ViewFile, EditFile, NewFolder, NewFile, RemoveFiles, RemovePermanently, Properties})
-                enabled(id, ready);
+                enabled(id, files);
+            enabled(RegistryNewKey, tab.InRegistry() && tab.registry.CanCreate());
+            enabled(RegistryRenameKey, tab.InRegistry() && tab.registry.CanRename());
+            enabled(RegistryNewValue, tab.InRegistry() && tab.registry.CanCreate());
+            enabled(RegistryEditValue, tab.InRegistry() && tab.registry.CanEdit());
+            enabled(RegistryDeleteItem, tab.InRegistry() && tab.registry.CanDelete());
             if (GetMenuState(menu, SelectGroup, MF_BYCOMMAND) != static_cast<UINT>(-1)) {
-                for (UINT id = SelectGroup; id <= CopyPathsAndDetails; ++id) enabled(id, ready);
-                enabled(RestoreSelection, ready && HasRememberedSelection(side.Current()));
+                for (UINT id = SelectGroup; id <= CopyPathsAndDetails; ++id) enabled(id, files);
+                enabled(RestoreSelection, files && HasRememberedSelection(side.Current()));
                 enabled(CompareFolders, CanTransfer());
                 enabled(SelectNewerAndHideIdentical, CanTransfer());
                 const bool filtered = sides_[0].Current().pane.HasComparisonFilter() ||
@@ -1896,9 +2129,9 @@ private:
                 CheckMenuItem(menu, ShowHiddenItems,
                               MF_BYCOMMAND | (settings_.showHidden ? MF_CHECKED : MF_UNCHECKED));
                 FolderViewStyle style;
-                const bool available = ready && SUCCEEDED(ReadFolderView(side.Current().pane.Browser(), style));
+                const bool available = files && SUCCEEDED(ReadFolderView(side.Current().pane.Browser(), style));
                 for (UINT id = ViewExtraLarge; id <= ViewContent; ++id) {
-                    enabled(id, ready);
+                    enabled(id, files);
                     CheckMenuItem(menu, id, MF_BYCOMMAND | MF_UNCHECKED);
                     if (available && viewStyles[id - ViewExtraLarge] == style)
                         CheckMenuRadioItem(menu, ViewExtraLarge, ViewContent, id, MF_BYCOMMAND);
@@ -1975,6 +2208,15 @@ private:
             break;
         case WM_NOTIFY: {
             auto* notice = reinterpret_cast<NMHDR*>(l);
+            if (!operating_ && notice->code == NM_DBLCLK) {
+                for (int i = 0; i < 2; ++i) {
+                    const auto& tab = sides_[i].Current();
+                    if (tab.InRegistry() && notice->hwndFrom == tab.registry.Window()) {
+                        if (reinterpret_cast<NMITEMACTIVATE*>(l)->iItem >= 0) OpenRegistrySelection(i);
+                        return 0;
+                    }
+                }
+            }
             if (!operating_ && (notice->code == PathBarNavigate || notice->code == PathBarRecent)) {
                 for (int i = 0; i < 2; ++i) {
                     if (notice->hwndFrom != sides_[i].pathBar.Window()) continue;
@@ -2016,7 +2258,10 @@ private:
             return 0;
         }
         case WM_SETFOCUS:
-            if (!startupFocus_) FocusSide(active_);
+            if (!startupFocus_ || (!sides_[0].Current().Busy() && !sides_[1].Current().Busy())) {
+                startupFocus_ = false;
+                FocusSide(active_);
+            }
             return 0;
         case WM_CLOSE:
             if (!operating_) {
@@ -2033,8 +2278,13 @@ private:
         case WM_DESTROY:
             StopWatchingSystemAppearance();
             CloseSearch();
-            for (auto& side : sides_)
-                for (auto& tab : side.folders) tab->pane.Close();
+            CloseRegistrySearch();
+            for (auto& side : sides_) {
+                for (auto& tab : side.folders) {
+                    tab->registry.Close();
+                    tab->pane.Close();
+                }
+            }
             PostQuitMessage(0);
             return 0;
         }
@@ -2063,6 +2313,12 @@ HMENU CreateMainMenu() {
     item(file, RemoveFiles, L10n(L"&Delete\tDel / F8"));
     item(file, RemovePermanently, L10n(L"Delete &permanently\tShift+Del"));
     item(file, Properties, L10n(L"P&roperties…\tAlt+Enter"));
+    AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
+    item(file, RegistryNewKey, L10n(L"New registry &key…\tF7"));
+    item(file, RegistryRenameKey, L10n(L"&Rename registry key…\tF2"));
+    item(file, RegistryNewValue, L10n(L"New registry &value…\tShift+F4"));
+    item(file, RegistryEditValue, L10n(L"Edit re&gistry value…\tF4"));
+    item(file, RegistryDeleteItem, L10n(L"Delete registr&y item…\tDel / F8"));
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     item(file, Exit, L10n(L"E&xit\tAlt+F4"));
     HMENU select = popup(L10n(L"Se&lect"));
@@ -2120,7 +2376,8 @@ HMENU CreateMainMenu() {
     item(tabs, NextTab, L10n(L"&Next tab\tCtrl+Tab"));
     item(tabs, PreviousTab, L10n(L"&Previous tab\tCtrl+Shift+Tab"));
     HMENU tools = popup(L10n(L"T&ools"));
-    item(tools, FindInFolders, L10n(L"&Find files…\tAlt+F7"));
+    item(tools, FindInFolders, L10n(L"&Find…\tAlt+F7"));
+    item(tools, RegistryFind, L10n(L"Find in the &Registry…"));
     AppendMenuW(tools, MF_SEPARATOR, 0, nullptr);
     item(tools, CompareFiles, L10n(L"&Compare file contents…"));
     item(tools, SynchronizeFolders, L10n(L"&Synchronize folders…"));
@@ -2183,7 +2440,7 @@ int Run(HINSTANCE instance, int show, const Settings& saved) {
         MSG msg{};
         BOOL next = 0;
         while ((next = GetMessageW(&msg, nullptr, 0, 0)) > 0) {
-            if (!TranslateSearchMessage(msg) && !app.PreTranslate(msg)) {
+            if (!TranslateSearchMessage(msg) && !TranslateRegistrySearchMessage(msg) && !app.PreTranslate(msg)) {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
             }

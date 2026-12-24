@@ -1,10 +1,10 @@
-# DvouPanel 0.9.0
+# DvouPanel 0.9.1
 
 DvouPanel je dvoupanelový správce souborů pro Windows 10 od verze 1703 a Windows 11 (x64). Oba panely používají systémový seznam souborů a mají vlastní záložky. Při prvním spuštění se vlevo otevřou Dokumenty a vpravo Stažené soubory. Aktivní panel má zvýrazněný rámeček.
 
 ## Instalace a spuštění
 
-- **Instalace pro aktuálního uživatele.** Spusťte `DvouPanel-Setup-0.9.0.exe`. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
+- **Instalace pro aktuálního uživatele.** Spusťte `DvouPanel-Setup-0.9.1.exe`. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
 - **Přenosná verze.** Rozbalte archiv do složky s právem zápisu a spusťte `DvouPanel.exe`. Vedle programu ponechte složku `lang` a soubory `README-cz.md` a `README-en.md` pro překlady a nápovědu pod F1.
 
 ## Umístění a záložky
@@ -22,6 +22,15 @@ Přímo pod záložkami je cesta aktuální složky. Při najetí myší se náz
 Šipka pod tlačítkem **+** otevře seznam nedávných složek. Vybraná složka se otevře v panelu s touto šipkou. Nabídka **Přejít → Nedávné složky…** otevře stejný seznam pro aktivní panel. DvouPanel si ve výchozím nastavení pamatuje posledních 20 složek. V **Nastavení → Nastavení… → Počet nedávných složek** lze zadat číslo od 0 do 100. Hodnota **0** seznam vyprázdní a vypne ukládání dalších návštěv.
 
 Tlačítko `\` přejde na kořen aktuálního disku nebo síťového sdílení. Tlačítko **..** a klávesa **Backspace** otevřou nadřazenou složku. Historie procházení je dostupná přes **Alt+šipka vlevo** a **Alt+šipka vpravo**.
+
+## Registr Windows
+
+V nabídce **Umístění…** v kterémkoli panelu vyberte **Registry**. Otevřete jednu z hlavních větví Windows a procházejte její klíče. Seznam ukazuje podklíče a názvy, typy a data hodnot. Přes **Ctrl+L** můžete zadat například cestu `registry:\HKEY_CURRENT_USER\Software`. Otevřené klíče se obnovují spolu s ostatními záložkami.
+
+- **Ctrl+S** filtruje názvy klíčů a hodnot v otevřeném klíči. Zadejte část názvu nebo masku, například `*nastaveni*`. **Esc** filtr zruší.
+- **Alt+F7** v registru otevře hledání od aktuálního klíče. Lze hledat v názvech klíčů, názvech hodnot i datech hodnot v podklíčích. Vybraný výsledek otevřete tlačítkem **Přejít na klíč**. **Nástroje → Hledat v registru…** je dostupné i ze seznamu souborů. Hledání v datech čte hodnoty do velikosti 1 MiB.
+- **Soubor → Nový klíč registru…** (**F7**) vytvoří podklíč. **F2** přejmenuje vybraný klíč, **Shift+F4** přidá hodnotu a **F4** upraví hodnotu podporovaného typu.
+- **Del** nebo **F8** po potvrzení trvale odstraní vybranou položku. Při odstranění klíče se smažou i jeho podklíče a hodnoty. Aplikace pracuje s vašimi oprávněními ve Windows a hlavní větve chrání před přejmenováním a odstraněním.
 
 ## Práce se soubory
 
@@ -81,7 +90,7 @@ Nabídka **Vybrat** pracuje s položkami v aktivním panelu. Pro skupinu zadejte
 
 ## Hledání, porovnání a synchronizace
 
-**Nástroje → Hledat soubory…** otevře samostatné okno. Vyberte hledání podle celého názvu, jeho části nebo obsahu a podle potřeby upravte výchozí složku. Hledání zahrnuje podsložky a v průběhu můžete pracovat v hlavním okně. Hledání přerušíte tlačítkem **Zastavit**. Obsahové hledání čte UTF‑8, UTF‑16 s označením kódování a systémové kódování do 16 MiB na soubor. **F3** otevře textový náhled a při obsahovém hledání označí první výskyt hledaného textu. Další výskyt najdete klávesou Enter v poli hledání. **F4** otevře výsledek v nastaveném editoru. **Přejít k souboru** otevře jeho složku v aktivním panelu a položku označí. Soubory Markdown mají formátovaný náhled a přepínač do zdrojového textu.
+**Nástroje → Hledat…** otevře samostatné okno. Vyberte hledání podle celého názvu, jeho části nebo obsahu a podle potřeby upravte výchozí složku. Hledání zahrnuje podsložky a v průběhu můžete pracovat v hlavním okně. Hledání přerušíte tlačítkem **Zastavit**. Obsahové hledání čte UTF‑8, UTF‑16 s označením kódování a systémové kódování do 16 MiB na soubor. **F3** otevře textový náhled a při obsahovém hledání označí první výskyt hledaného textu. Další výskyt najdete klávesou Enter v poli hledání. **F4** otevře výsledek v nastaveném editoru. **Přejít k souboru** otevře jeho složku v aktivním panelu a položku označí. Soubory Markdown mají formátovaný náhled a přepínač do zdrojového textu.
 
 **Porovnat obsah souborů** otevře dva označené soubory vedle sebe a zvýrazní rozdíly v textu. Obě strany se posouvají společně. Mezi změnami přejdete tlačítky **Předchozí rozdíl** a **Další rozdíl**. Lze označit dvě položky v aktivním panelu, jednu v každém panelu nebo jediný soubor a dohledat stejně pojmenovaný protějšek. V **Editačním režimu** můžete upravit texty nebo přenést řádek pod kurzorem na odpovídající místo ve druhém souboru. Změny zapisují tlačítka pro uložení jednotlivých stran. Při zavření se dialog zeptá na rozpracované změny. Binární soubory a soubory nad limitem textového náhledu se porovnávají po bajtech.
 

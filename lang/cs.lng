@@ -352,3 +352,41 @@ You can save up to 100 favorite folders.	Uložit lze nejvýše 100 oblíbených 
 \r\nInaccessible folders or conflicts: 	\r\nNepřístupné složky či střety: 
 ~ changed    − left only    + right only	~ změna    − jen vlevo    + jen vpravo
 ← Plan leftward	← Směr doleva
+Registry	Registry
+Could not open this Registry key.	Klíč registru se nepodařilo otevřít.
+New registry &key…\tF7	Nový &klíč registru…\tF7
+&Rename registry key…\tF2	&Přejmenovat klíč registru…\tF2
+New registry &value…\tShift+F4	Nová &hodnota registru…\tShift+F4
+Edit re&gistry value…\tF4	&Upravit hodnotu registru…\tF4
+Delete registr&y item…\tDel / F8	&Odstranit položku registru…\tDel / F8
+&Find…\tAlt+F7	&Hledat…\tAlt+F7
+Find in the &Registry…	Hledat v &registru…
+(Default)	(Výchozí)
+Could not delete the registry item.	Položku registru se nepodařilo odstranit.
+Could not change the registry.	Registr se nepodařilo změnit.
+Could not read the registry value.	Hodnotu registru se nepodařilo načíst.
+Could not refresh the registry view.	Zobrazení registru se nepodařilo obnovit.
+Data	Data
+Edit registry value	Upravit hodnotu registru
+New registry key	Nový klíč registru
+New registry value	Nová hodnota registru
+Permanently delete this registry key and all of its contents?	Trvale odstranit tento klíč registru včetně celého obsahu?
+Permanently delete this registry value?	Trvale odstranit tuto hodnotu registru?
+Registry key name	Název klíče registru
+Registry key	Klíč registru
+Rename registry key	Přejmenovat klíč registru
+Type	Typ
+Value name (empty for the default value)	Název hodnoty (prázdný pro výchozí hodnotu)
+Windows Registry	Registr Windows
+Search Registry	Hledat v registru
+Go to key	Přejít na klíč
+Key and value names	Názvy klíčů a hodnot
+Key names	Názvy klíčů
+Value names	Názvy hodnot
+Value data	Data hodnot
+Names and value data	Názvy a data hodnot
+Enter a Registry key path.	Zadejte cestu ke klíči registru.
+Searching Registry keys…	Prohledávám klíče registru…
+Result limit reached. 	Dosažen limit výsledků. 
+Matches: 	Nalezeno: 
+, keys checked: 	, zkontrolované klíče: 

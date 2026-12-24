@@ -1,5 +1,7 @@
 #include "PathBar.h"
 #include "Appearance.h"
+#include "Localize.h"
+#include "Registry.h"
 
 #include <windowsx.h>
 
@@ -37,6 +39,7 @@ struct PathRoot {
 };
 
 PathRoot SplitRoot(std::wstring_view path) {
+    if (Registry::IsPath(path)) return {std::wstring_view(Registry::Root).size(), L10n(L"Registry")};
     if (IsDriveRoot(path, 0)) return {3, std::wstring(path.substr(0, 2))};
     if (path.rfind(L"\\\\?\\", 0) == 0) {
         if (IsDriveRoot(path, 4)) return {7, std::wstring(path.substr(4, 2))};

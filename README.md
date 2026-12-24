@@ -1,4 +1,4 @@
-# DvouPanel 0.9.0
+# DvouPanel 0.9.1
 
 [Český návod](README-cz.md)
 
@@ -6,7 +6,7 @@ DvouPanel is a dual-pane file manager for Windows 10 version 1703 or later and W
 
 ## Installing and running
 
-- **Install for this user.** Run `DvouPanel-Setup-0.9.0.exe`. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
+- **Install for this user.** Run `DvouPanel-Setup-0.9.1.exe`. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
 - **Run without installing.** Extract the portable archive into a writable folder and run `DvouPanel.exe`. Keep `lang`, `README-en.md`, and `README-cz.md` alongside it for localization and F1 help.
 
 ## Locations and tabs
@@ -25,6 +25,15 @@ The down arrow under **+** opens the recent folders list in either pane. Select 
 
 Click **\\** to open the drive or share root. Click **..** or press **Backspace** in the file list to go up one level.
 
+## Windows Registry
+
+Choose **Registry** in **Locations…** in either pane. Open one of the Windows hives and browse its keys. The list shows subkeys and the names, types and data of values. You can also enter a path such as `registry:\HKEY_CURRENT_USER\Software` using **Ctrl+L**. Registry locations are restored with the other tabs.
+
+- **Ctrl+S** filters key and value names in the current key. Enter part of a name or a wildcard such as `*settings*`. **Esc** clears the filter.
+- **Alt+F7** opens Registry search at the current key when the active pane shows the Registry. Search key names, value names, or value data recursively. Choose **Go to key** to open a result. **Tools → Find in the Registry…** is available from the file view as well. Value data search reads up to 1 MiB per value.
+- Use **File → New registry key…** (**F7**) to create a subkey. **F2** renames the selected key, **Shift+F4** adds a value, and **F4** edits a supported value.
+- **Del** or **F8** permanently deletes the selected item after confirmation. Deleting a key also deletes its subkeys and values. The app uses your current Windows permissions and protects the hive roots from renaming or deletion.
+
 ## Shortcuts
 
 | Shortcut | Action |
@@ -42,7 +51,7 @@ Click **\\** to open the drive or share root. Click **..** or press **Backspace*
 | Ctrl+S | Open the quick name filter. Enter returns to the list and Esc clears the filter. |
 | Ctrl+E | Focus the command line. Press Enter to run a command. |
 | Ctrl+Shift+Enter | Append the full path of a selected item to the command line. With no selection, append the current folder path. |
-| Alt+F7 | Find files from the active folder. |
+| Alt+F7 | Search the active folder or Registry key. |
 | F3 | View the selected file. In the viewer, F3 opens Find and Enter finds the next match. |
 | F4 | Edit the selected file. The default editor is `notepad.exe`. |
 | Shift+F4 | Create an empty file and open it in the configured editor. The dialog offers the selected filename with its extension and highlights the part before the extension. |
@@ -78,7 +87,7 @@ Use the **Select** menu to work with items in the active pane. To select a group
 
 ## Search, compare, and synchronize
 
-Open **Tools → Find files…** and search for a full or partial filename or for text in files. You can change the starting folder and continue using the main window while the search includes its subfolders. Use **Stop** to interrupt it. Content search supports UTF-8, UTF-16 with a byte order mark, and the system encoding, up to 16 MiB per file. **F3** previews a result and highlights the first match for a content search. **F4** uses your configured editor. **Go to file** opens the result's folder in the active pane and selects the file. Markdown files have a formatted preview and a source view.
+Open **Tools → Find…** and search for a full or partial filename or for text in files. You can change the starting folder and continue using the main window while the search includes its subfolders. Use **Stop** to interrupt it. Content search supports UTF-8, UTF-16 with a byte order mark, and the system encoding, up to 16 MiB per file. **F3** previews a result and highlights the first match for a content search. **F4** uses your configured editor. **Go to file** opens the result's folder in the active pane and selects the file. Markdown files have a formatted preview and a source view.
 
 **Compare file contents** opens two files side by side and highlights textual differences. You can select two files in one pane, select one in each pane, or let DvouPanel find a same-named counterpart in the other pane. The editors scroll together. Use **Previous difference** and **Next difference** to jump between changes. Turn on **Edit mode** to edit either file or copy the current line to the corresponding position on the other side. Save each changed side using its own Save button. Binary files and files beyond the text preview limit are compared byte by byte.
 
