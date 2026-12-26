@@ -28,6 +28,32 @@ bool IsKey(std::wstring_view value, std::wstring_view key) {
                              key.data(), static_cast<int>(key.size()), TRUE) == CSTR_EQUAL;
 }
 
+std::vector<std::string> ReadToolbarCommands(std::wstring_view value) {
+    std::vector<std::string> keys;
+    while (!value.empty()) {
+        const auto comma = value.find(L',');
+        const auto token = Trim(value.substr(0, comma));
+        if (token.size() <= 64 && token.find_first_not_of(L"abcdefghijklmnopqrstuvwxyz-0123456789") == token.npos) {
+            const std::string key(token.begin(), token.end());
+            if (ToolbarCommands::Find(key) && std::find(keys.begin(), keys.end(), key) == keys.end())
+                keys.push_back(key);
+        }
+        value.remove_prefix(comma == value.npos ? value.size() : comma + 1);
+    }
+    return keys;
+}
+
+std::wstring WriteToolbarCommands(const std::vector<std::string>& keys) {
+    std::wstring value;
+    for (const auto& key : keys) {
+        const auto* action = ToolbarCommands::Find(key);
+        if (!action) continue;
+        if (!value.empty()) value += L',';
+        value.append(action->key.begin(), action->key.end());
+    }
+    return value;
+}
+
 ThemeMode ReadThemeMode(std::wstring_view value) {
     if (IsKey(value, L"Light")) return ThemeMode::Light;
     if (IsKey(value, L"Dark")) return ThemeMode::Dark;
@@ -38,6 +64,18 @@ PCWSTR ThemeModeName(ThemeMode mode) {
     if (mode == ThemeMode::Light) return L"Light";
     if (mode == ThemeMode::Dark) return L"Dark";
     return L"System";
+}
+
+SvgBackground ReadSvgBackground(std::wstring_view value) {
+    if (IsKey(value, L"Dark")) return SvgBackground::Dark;
+    if (IsKey(value, L"Checkerboard")) return SvgBackground::Checkerboard;
+    return SvgBackground::White;
+}
+
+PCWSTR SvgBackgroundName(SvgBackground background) {
+    if (background == SvgBackground::Dark) return L"Dark";
+    if (background == SvgBackground::Checkerboard) return L"Checkerboard";
+    return L"White";
 }
 
 std::optional<COLORREF> ReadAccentColor(std::wstring_view value) {
@@ -305,6 +343,10 @@ Settings LoadSettings() {
             if (IsKey(key, L"RestoreSession")) settings.restoreSession = value != L"0";
             else if (IsKey(key, L"ShowHidden")) settings.showHidden = value == L"1";
             else if (IsKey(key, L"CompactView")) settings.compactView = value == L"1";
+            else if (IsKey(key, L"ShowMenuIcons")) settings.showMenuIcons = value == L"1";
+            else if (IsKey(key, L"ShowToolbar")) settings.showToolbar = value == L"1";
+            else if (IsKey(key, L"ToolbarCommands")) settings.toolbarCommands = ReadToolbarCommands(value);
+            else if (IsKey(key, L"SvgBackground")) settings.svgBackground = ReadSvgBackground(value);
             else if (IsKey(key, L"RecentFolderLimit"))
                 settings.recentFolderLimit = ParseRecentFolderLimit(value).value_or(DefaultRecentFolders);
             else if (IsKey(key, L"ActivePane")) settings.activePane = IsKey(value, L"Right") ? 1 : 0;
@@ -367,6 +409,10 @@ HRESULT SaveSettingsTo(const Settings& settings, const std::wstring& path) {
     AppendEntry(text, L"RestoreSession", settings.restoreSession ? L"1" : L"0");
     AppendEntry(text, L"ShowHidden", settings.showHidden ? L"1" : L"0");
     AppendEntry(text, L"CompactView", settings.compactView ? L"1" : L"0");
+    AppendEntry(text, L"ShowMenuIcons", settings.showMenuIcons ? L"1" : L"0");
+    AppendEntry(text, L"ShowToolbar", settings.showToolbar ? L"1" : L"0");
+    AppendEntry(text, L"ToolbarCommands", WriteToolbarCommands(settings.toolbarCommands));
+    AppendEntry(text, L"SvgBackground", SvgBackgroundName(settings.svgBackground));
     const auto recentFolderLimit = (std::min)(settings.recentFolderLimit, MaximumRecentFolders);
     AppendEntry(text, L"RecentFolderLimit", std::to_wstring(recentFolderLimit));
     AppendEntry(text, L"ActivePane", settings.activePane == 1 ? L"Right" : L"Left");

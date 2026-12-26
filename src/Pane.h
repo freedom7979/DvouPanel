@@ -3,6 +3,8 @@
 #include <windows.h>
 #include <shlobj.h>
 
+#include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -38,6 +40,10 @@ public:
     HRESULT Translate(MSG* message);
     HRESULT Focus();
     void ApplyAppearance();
+    bool HasDirectView() const;
+    bool CanReplaceBrowser() const { return !navigating_ && !ChangingLayout(); }
+    void PrepareAppearance();
+    bool ResumeAppearance();
 
     bool Owns(HWND window) const;
     std::wstring NameFilter() const;
@@ -52,9 +58,16 @@ public:
 
 private:
     class Events;
+    struct FreePidl { void operator()(ITEMIDLIST* value) const { CoTaskMemFree(value); } };
+
     void Notify(HRESULT result) const;
     bool CacheViewWindow(IShellView* view);
     void CoverNavigation(bool show);
+    HRESULT InitializeBrowser(bool showHidden, bool compact);
+    void ReleaseBrowser();
+    void RememberNavigation(PCIDLIST_ABSOLUTE folder);
+    HRESULT NavigateHistory(size_t index);
+    void CaptureView();
 
     HWND parent_ = nullptr;
     HWND notifyWindow_ = nullptr;
@@ -65,6 +78,7 @@ private:
     IExplorerBrowser* browser_ = nullptr;
     IInputObject* input_ = nullptr;
     Events* events_ = nullptr;
+    Events* appearanceEvents_ = nullptr;
     PWSTR location_ = nullptr; // Shell-allocated parsing name.
     DWORD cookie_ = 0;
     bool initialized_ = false;
@@ -72,6 +86,11 @@ private:
     bool navigating_ = false;
     bool fileSystemFolder_ = false;
     bool legacyLayout_ = false;
+    bool changingAppearance_ = false;
+    bool showHidden_ = false;
+    std::vector<std::unique_ptr<ITEMIDLIST, FreePidl>> history_;
+    size_t historyIndex_ = 0;
+    std::optional<size_t> historyTarget_;
     std::wstring layoutLocation_;
     EXPLORER_BROWSER_OPTIONS optionsBeforeLayout_ = EBO_NONE;
     FOLDERVIEWMODE modeBeforeLayout_ = FVM_AUTO;

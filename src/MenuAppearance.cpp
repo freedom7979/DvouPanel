@@ -31,7 +31,7 @@ void MenuAppearance::ReadMenu(HMENU menu, bool bar) {
     for (int position = 0; position < GetMenuItemCount(menu); ++position) {
         MENUITEMINFOW info{};
         info.cbSize = sizeof(info);
-        info.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_STRING;
+        info.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_STRING | MIIM_ID;
         if (!GetMenuItemInfoW(menu, position, TRUE, &info) || (info.fType & MFT_SEPARATOR)) continue;
         std::wstring label(info.cch + 1, L'\0');
         info.dwTypeData = label.data();
@@ -40,31 +40,34 @@ void MenuAppearance::ReadMenu(HMENU menu, bool bar) {
         label.resize(info.cch);
         const auto tab = label.find(L'\t');
         items_.push_back({menu, static_cast<UINT>(position), info.fType, bar, info.hSubMenu != nullptr,
+            bar ? CommandIcon::None : CommandIcons::IconForCommand(info.wID),
             label.substr(0, tab), tab == label.npos ? L"" : label.substr(tab + 1)});
         if (info.hSubMenu) ReadMenu(info.hSubMenu, false);
     }
 }
 
-void MenuAppearance::Apply(HWND owner) {
+void MenuAppearance::Apply(HWND owner, bool showIcons) {
     owner_ = owner;
     if (!root_) root_ = GetMenu(owner_);
     if (!root_) return;
     const auto& theme = CurrentTheme();
     const bool dark = theme.dark && !theme.highContrast;
+    if ((dark || showIcons) && items_.empty()) ReadMenu(root_, true);
     if (dark) {
-        if (items_.empty()) ReadMenu(root_, true);
         if (!background_) background_ = CreateSolidBrush(theme.background);
     }
-    if (dark_ != dark) {
+    if (dark_ != dark || showIcons_ != showIcons) {
         dark_ = dark;
-        // Keep the native menu handles, strings, accelerators and command IDs in both modes.
+        showIcons_ = showIcons;
+        // Keep the native menu handles, strings, accelerators and command IDs.
         for (size_t i = 0; i < items_.size(); ++i) {
             const auto& item = items_[i];
+            const bool ownerDraw = dark || (showIcons && !item.bar);
             MENUITEMINFOW info{};
             info.cbSize = sizeof(info);
             info.fMask = MIIM_FTYPE | MIIM_DATA;
-            info.fType = item.type | (dark ? MFT_OWNERDRAW : 0);
-            info.dwItemData = dark ? i + 1 : 0;
+            info.fType = item.type | (ownerDraw ? MFT_OWNERDRAW : 0);
+            info.dwItemData = ownerDraw ? i + 1 : 0;
             SetMenuItemInfoW(item.menu, item.position, TRUE, &info);
         }
         MENUINFO style{};
@@ -77,7 +80,7 @@ void MenuAppearance::Apply(HWND owner) {
 }
 
 const MenuAppearance::Item* MenuAppearance::At(ULONG_PTR key) const {
-    return dark_ && key && key <= items_.size() ? &items_[key - 1] : nullptr;
+    return (dark_ || showIcons_) && key && key <= items_.size() ? &items_[key - 1] : nullptr;
 }
 
 HFONT MenuAppearance::Font() {
@@ -106,6 +109,7 @@ bool MenuAppearance::Measure(MEASUREITEMSTRUCT& measure) {
     const auto label = CaptionSize(dc, item->caption);
     const auto shortcut = CaptionSize(dc, item->shortcut);
     measure.itemWidth = label.cx + (item->bar ? Px(8) : shortcut.cx + Px(59));
+    if (showIcons_ && !item->bar) measure.itemWidth += Px(20);
     measure.itemHeight = std::max(label.cy + Px(item->bar ? 2 : 8),
                                   static_cast<LONG>(Px(item->bar ? 19 : 23)));
     SelectObject(dc, oldFont);
@@ -118,10 +122,12 @@ bool MenuAppearance::Draw(const DRAWITEMSTRUCT& draw) {
     const auto* item = At(draw.itemData);
     if (!item) return false;
     const auto& theme = CurrentTheme();
-    const bool selected = (draw.itemState & (ODS_SELECTED | ODS_HOTLIGHT)) != 0;
     const bool disabled = (draw.itemState & (ODS_DISABLED | ODS_GRAYED)) != 0;
-    const auto background = selected ? theme.selection : theme.background;
-    const auto foreground = selected ? theme.onSelection : disabled ? theme.muted : theme.text;
+    const bool selected = !disabled && (draw.itemState & (ODS_SELECTED | ODS_HOTLIGHT)) != 0;
+    const auto background = dark_ ? (selected ? theme.selection : theme.background)
+        : GetSysColor(selected ? COLOR_HIGHLIGHT : COLOR_MENU);
+    const auto foreground = dark_ ? (disabled ? theme.muted : selected ? theme.onSelection : theme.text)
+        : GetSysColor(disabled ? COLOR_GRAYTEXT : selected ? COLOR_HIGHLIGHTTEXT : COLOR_MENUTEXT);
     const int saved = SaveDC(draw.hDC);
     SelectObject(draw.hDC, Font());
     SetDCBrushColor(draw.hDC, background);
@@ -130,12 +136,17 @@ bool MenuAppearance::Draw(const DRAWITEMSTRUCT& draw) {
     SetBkMode(draw.hDC, TRANSPARENT);
     const UINT prefix = draw.itemState & ODS_NOACCEL ? DT_HIDEPREFIX : 0;
     RECT label = draw.rcItem;
-    label.left += Px(item->bar ? 5 : 24);
+    label.left += Px(item->bar ? 5 : showIcons_ ? 44 : 24);
     label.right -= Px(item->bar ? 5 : 22);
     DrawTextW(draw.hDC, item->caption.c_str(), static_cast<int>(item->caption.size()),
               &label, DT_VCENTER | DT_SINGLELINE | DT_LEFT | prefix);
     DrawTextW(draw.hDC, item->shortcut.c_str(), static_cast<int>(item->shortcut.size()),
               &label, DT_VCENTER | DT_SINGLELINE | DT_RIGHT | DT_NOPREFIX);
+    if (showIcons_ && item->icon != CommandIcon::None) {
+        const LONG left = draw.rcItem.left + Px(24);
+        const LONG top = (draw.rcItem.top + draw.rcItem.bottom - Px(16)) / 2;
+        CommandIcons::Draw(draw.hDC, item->icon, {left, top, left + Px(16), top + Px(16)}, foreground);
+    }
     if (!item->bar && ((draw.itemState & ODS_CHECKED) || item->submenu)) {
         HPEN pen = CreatePen(PS_SOLID, std::max(1, Px(1)), foreground);
         if (pen) {
@@ -159,12 +170,15 @@ bool MenuAppearance::Draw(const DRAWITEMSTRUCT& draw) {
     return true;
 }
 
-LRESULT MenuAppearance::Mnemonic(WPARAM key, HMENU menu) const {
+bool MenuAppearance::Mnemonic(WPARAM key, HMENU menu, LRESULT& result) const {
+    if (!dark_ && (!showIcons_ || menu == root_)) return false;
     const auto letter = std::towupper(static_cast<wchar_t>(LOWORD(key)));
     int first = -1, next = -1, count = 0;
     bool pastHighlight = false;
+    bool known = false;
     for (const auto& item : items_) {
         if (item.menu != menu) continue;
+        known = true;
         const auto state = GetMenuState(menu, item.position, MF_BYPOSITION);
         if (!(state & (MF_DISABLED | MF_GRAYED)) && MnemonicLetter(item.caption) == letter) {
             if (!count++) first = item.position;
@@ -172,6 +186,7 @@ LRESULT MenuAppearance::Mnemonic(WPARAM key, HMENU menu) const {
         }
         if (state & MF_HILITE) pastHighlight = true;
     }
-    if (!count) return MAKELRESULT(0, MNC_IGNORE);
-    return count == 1 ? MAKELRESULT(first, MNC_EXECUTE) : MAKELRESULT(next < 0 ? first : next, MNC_SELECT);
+    result = !count ? MAKELRESULT(0, MNC_IGNORE)
+        : count == 1 ? MAKELRESULT(first, MNC_EXECUTE) : MAKELRESULT(next < 0 ? first : next, MNC_SELECT);
+    return known;
 }

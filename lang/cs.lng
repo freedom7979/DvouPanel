@@ -291,7 +291,9 @@ Settings file	Soubor nastavení
 Settings files (*.ini)	Soubory nastavení (*.ini)
 Shorten the long path or keep no more than 100 favorite folders.	Zkraťte dlouhou cestu nebo ponechte nejvýše 100 oblíbených složek.
 Show &hidden items	&Zobrazovat skryté položky
+Show menu icons	Zobrazovat ikony v nabídkách
 Show results	Zobrazit výsledky
+Show toolbar	Zobrazovat panel nástrojů
 Showing 	Zobrazeno 
 Size (B)	Velikost (B)
 Small icons	Malé ikony
@@ -390,3 +392,28 @@ Searching Registry keys…	Prohledávám klíče registru…
 Result limit reached. 	Dosažen limit výsledků. 
 Matches: 	Nalezeno: 
 , keys checked: 	, zkontrolované klíče: 
+Toolbar	Panel nástrojů
+S&VG thumbnails…	Náhledy S&VG…
+SVG thumbnails	Náhledy SVG
+No SVG files in this folder.	V této složce nejsou žádné soubory SVG.
+Loading SVG thumbnails…	Načítám náhledy SVG…
+SVG thumbnails unavailable.	Náhledy SVG nejsou dostupné.
+Open a file-system folder to view SVG thumbnails.	Pro zobrazení náhledů SVG otevřete složku v souborovém systému.
+Include subfolders	Zahrnout podsložky
+Showing the first 512 SVG files.	Zobrazeno prvních 512 souborů SVG.
+Some SVG thumbnails could not be displayed.	Některé náhledy SVG se nepodařilo zobrazit.
+Up	Výš
+More commands	Další příkazy
+Background	Pozadí
+White	Bílé
+Dark background	Tmavé
+Checkerboard	Šachovnice
+Customize toolbar…	Přizpůsobit panel nástrojů…
+Customize toolbar	Přizpůsobení panelu nástrojů
+A&vailable commands	&Dostupné příkazy
+Toolbar &buttons	&Tlačítka na panelu
+&Add →	&Přidat →
+← &Remove	← &Odebrat
+Move &up	Posunout na&horu
+Move &down	Posunout do&lů
+Restore de&faults	Obnovit &výchozí

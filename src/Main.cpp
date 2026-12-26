@@ -1,5 +1,7 @@
 #include "Appearance.h"
 #include "CommandLine.h"
+#include "CommandToolbar.h"
+#include "Commands.h"
 #include "Compare.h"
 #include "FileActions.h"
 #include "FolderViews.h"
@@ -17,8 +19,10 @@
 #include "RegistrySearch.h"
 #include "Search.h"
 #include "Settings.h"
+#include "SvgGallery.h"
 #include "Sync.h"
 #include "TabInput.h"
+#include "ToolbarEditor.h"
 #include "Transfer.h"
 #include "ViewEditor.h"
 #include "Viewer.h"
@@ -37,30 +41,17 @@
 #include <string_view>
 
 namespace {
+using namespace Commands;
+
 constexpr wchar_t windowClass[] = L"DvouPanel.Main";
 constexpr UINT navigationChanged = WM_APP + 1;
 constexpr UINT locationChosen = WM_APP + 2;
 constexpr UINT tabReordered = WM_APP + 3;
 constexpr UINT tabMiddleClosed = WM_APP + 4;
 constexpr UINT recentFoldersRequested = WM_APP + 5;
+constexpr UINT toolbarOverflowRequested = WM_APP + 6;
 constexpr UINT_PTR filterTimer = 15;
 constexpr UINT_PTR windowsCompactTimer = 17;
-enum Command {
-    NavRoot = 100, NavUp = 102, Address = 104, Locations, Tabs, TabPlus, FilterField, FilterClose,
-    Copy = 201, Move, CommandField,
-    AddTab = 301, CloseTab, NextTab, PreviousTab, LocationsLeft, LocationsRight,
-    OpenSettings, Exit, AddFavorite, SwitchPane, Refresh, FocusAddress, Back, Forward, Up,
-    ThisPC, OpenAddress, Root, ViewFile, EditFile, NewFolder, RemoveFiles, RemovePermanently,
-    FocusCommand, ExecuteCommand,
-    ViewExtraLarge = 340, ViewLarge, ViewMedium, ViewSmall, ViewList, ViewDetails, ViewTiles, ViewContent,
-    ManageFolderViews, ExplorerFolderOptions, CompactFolderView, ShowHiddenItems,
-    InsertCommandPath = 360, FindInFolders, CompareFiles = 363, SynchronizeFolders, NewFile, Properties, Help,
-    SelectGroup = 370, DeselectGroup, SelectAll, DeselectAll, InvertSelection, SelectByExtension,
-    RememberSelection, RestoreSelection, SaveSelection, LoadSelection,
-    CopyNames, CopyPaths, CopyDetails, CopyPathsAndDetails, CompareFolders, SelectNewerAndHideIdentical,
-    OpenInOtherPane, RecentFolders, CommandHistory, OpenNameFilter, ClearNameFilter,
-    RegistryNewKey, RegistryRenameKey, RegistryNewValue, RegistryEditValue, RegistryDeleteItem, RegistryFind
-};
 constexpr FolderViewStyle viewStyles[]{FolderViewStyle::ExtraLarge, FolderViewStyle::Large,
     FolderViewStyle::Medium, FolderViewStyle::Small, FolderViewStyle::List, FolderViewStyle::Details,
     FolderViewStyle::Tiles, FolderViewStyle::Content};
@@ -268,6 +259,8 @@ INT_PTR CALLBACK SettingsDialog(HWND dialog, UINT msg, WPARAM w, LPARAM l) {
         LocalizeDialog(dialog);
         const auto& config = prompt->values;
         CheckDlgButton(dialog, IDC_RESTORE, config.restoreSession ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(dialog, IDC_SHOW_MENU_ICONS, config.showMenuIcons ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(dialog, IDC_SHOW_TOOLBAR, config.showToolbar ? BST_CHECKED : BST_UNCHECKED);
         SendDlgItemMessageW(dialog, IDC_LANGUAGE, CB_ADDSTRING, 0,
                            reinterpret_cast<LPARAM>(L10n(L"Automatic (Windows)")));
         LRESULT selected = 0;
@@ -316,6 +309,10 @@ INT_PTR CALLBACK SettingsDialog(HWND dialog, UINT msg, WPARAM w, LPARAM l) {
         BrowseAccent(dialog, *prompt);
         return TRUE;
     }
+    if (LOWORD(w) == IDC_CUSTOMIZE_TOOLBAR) {
+        EditToolbar(dialog, prompt->values.toolbarCommands);
+        return TRUE;
+    }
     if (LOWORD(w) == IDC_EXTERNAL_TOOLS) {
         ExternalToolsPrompt tools{prompt->values.fileComparison, prompt->values.folderSynchronization};
         if (DialogBoxParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDD_EXTERNAL_TOOLS),
@@ -356,6 +353,8 @@ INT_PTR CALLBACK SettingsDialog(HWND dialog, UINT msg, WPARAM w, LPARAM l) {
     }
     auto& config = prompt->values;
     config.restoreSession = IsDlgButtonChecked(dialog, IDC_RESTORE) == BST_CHECKED;
+    config.showMenuIcons = IsDlgButtonChecked(dialog, IDC_SHOW_MENU_ICONS) == BST_CHECKED;
+    config.showToolbar = IsDlgButtonChecked(dialog, IDC_SHOW_TOOLBAR) == BST_CHECKED;
     config.favorites = std::move(favorites);
     config.recentFolderLimit = *recentLimit;
     const auto choice = SendDlgItemMessageW(dialog, IDC_LANGUAGE, CB_GETCURSEL, 0, 0);
@@ -519,6 +518,16 @@ public:
     bool PreTranslate(MSG& msg) {
         if (msg.hwnd != window_ && !IsChild(window_, msg.hwnd)) return false;
         SyncFocus();
+        if (msg.message == WM_XBUTTONDOWN || msg.message == WM_XBUTTONUP) {
+            for (int i = 0; i < 2; ++i) {
+                if (!sides_[i].Current().OwnsView(msg.hwnd)) continue;
+                if (msg.message == WM_XBUTTONUP && !operating_) {
+                    startupFocus_ = false;
+                    Navigate(i, HIWORD(msg.wParam) == XBUTTON1 ? Back : Forward);
+                }
+                return true;
+            }
+        }
         const bool keyboard = msg.message >= WM_KEYFIRST && msg.message <= WM_KEYLAST;
         if (keyboard || msg.message == WM_LBUTTONDOWN || msg.message == WM_RBUTTONDOWN)
             startupFocus_ = false;
@@ -696,6 +705,35 @@ public:
         }
     }
 
+    void UpdateToolbarCommands() {
+        if (!toolbar_.Window()) return;
+        toolbar_.UpdateEnabled([this](int command) { return CommandAvailable(command); });
+    }
+
+    void UpdatePaneAppearance() {
+        if (!paneAppearancePending_ || operating_) return;
+        bool hasDirectView = false;
+        for (const auto& side : sides_) {
+            for (const auto& tab : side.folders) {
+                if (!tab->pane.Browser()) continue;
+                if (!tab->pane.CanReplaceBrowser()) return;
+                hasDirectView |= tab->pane.HasDirectView();
+            }
+        }
+        paneAppearancePending_ = false;
+        if (!hasDirectView) return;
+
+        const int focus = sides_[active_].Current().OwnsView(GetFocus()) ? active_ : -1;
+        // DirectUI retains the previous palette while any of its old browsers is alive.
+        for (auto& side : sides_) {
+            for (auto& tab : side.folders) tab->pane.PrepareAppearance();
+        }
+        for (int i = 0; i < 2; ++i) {
+            auto& tab = sides_[i].Current();
+            if (tab.pane.ResumeAppearance() && !tab.InRegistry() && i == focus) compactFocus_ = i;
+        }
+    }
+
 private:
     Settings settings_;
     HWND window_ = nullptr;
@@ -703,15 +741,19 @@ private:
     HWND command_ = nullptr, tooltip_ = nullptr;
     HFONT font_ = nullptr;
     MenuAppearance menuAppearance_;
+    CommandToolbar toolbar_;
     UINT dpi_ = 96;
     UINT_PTR nextTabId_ = 0;
     int active_ = 0;
     int registrySearchSide_ = 0;
+    int svgGallerySide_ = 0;
     int compactFocus_ = -1;
     bool operating_ = false;
     bool startupFocus_ = true;
     bool changingDpi_ = false;
     bool windowsCompact_ = false;
+    bool darkPaneMode_ = false;
+    bool paneAppearancePending_ = false;
     int commandHistoryIndex_ = -1;
     std::wstring commandDraft_;
     bool choosingHistory_ = false;
@@ -760,6 +802,7 @@ private:
             if (font_) DeleteObject(font_);
             font_ = regular;
         }
+        toolbar_.SetFont(font_, dpi_);
     }
 
     bool CreateControls() {
@@ -808,6 +851,7 @@ private:
         }
         command_ = Control(WC_EDITW, L"", WS_TABSTOP | ES_AUTOHSCROLL, CommandField, WS_EX_CLIENTEDGE);
         if (!command_) return false;
+        toolbar_.Show(window_, settings_.showToolbar, settings_.toolbarCommands);
         SendMessageW(command_, EM_SETLIMITTEXT, 8000, 0);
         SendMessageW(command_, EM_SETCUEBANNER, TRUE,
                      reinterpret_cast<LPARAM>(L10n(L"Run a command in the active folder (Ctrl+E, Enter)")));
@@ -831,6 +875,11 @@ private:
         const int pad = Px(5), gap = Px(2), row = Px(25);
         const int middle = area.right / 2;
         const int commandY = std::max(pad, static_cast<int>(area.bottom) - pad - row);
+        int panelsY = pad;
+        if (toolbar_.Window()) {
+            toolbar_.Layout(pad, pad, std::max(1, static_cast<int>(area.right) - 2 * pad));
+            panelsY += toolbar_.Height() + gap;
+        }
         for (int i = 0; i < 2; ++i) {
             Side& side = sides_[i];
             const int left = i ? middle + pad / 2 : pad;
@@ -842,18 +891,18 @@ private:
             SendMessageW(side.locations, CB_SETITEMHEIGHT, 0, Px(20));
             SendMessageW(side.locations, CB_SETITEMHEIGHT, -1, std::max(1, row - chrome));
             const int navWidth = static_cast<int>(side.navigation.size()) * (row + gap);
-            MoveWindow(side.locations, left, pad, std::max(1, right - left - navWidth), Px(410), TRUE);
+            MoveWindow(side.locations, left, panelsY, std::max(1, right - left - navWidth), Px(410), TRUE);
             GetWindowRect(side.locations, &comboRect);
             const int alignedHeight = comboRect.bottom - comboRect.top;
             int navX = right;
             for (int n = static_cast<int>(side.navigation.size()) - 1; n >= 0; --n) {
                 navX -= row;
-                MoveWindow(side.navigation[n], navX, pad, row, alignedHeight, TRUE);
+                MoveWindow(side.navigation[n], navX, panelsY, row, alignedHeight, TRUE);
                 navX -= gap;
             }
             SendMessageW(side.locations, CB_SETDROPPEDWIDTH,
                          std::max(Px(280), right - left), 0);
-            const int tabY = pad + alignedHeight + gap;
+            const int tabY = panelsY + alignedHeight + gap;
             const int tabWidth = std::max(1, right - left - row - gap);
             MoveWindow(side.tabs, left, tabY, tabWidth, Px(27), FALSE);
             const int tabHeight = TabStripHeight(side.tabs, dpi_);
@@ -953,6 +1002,7 @@ private:
             if (FAILED(tab.pane.Navigate(tab.path.c_str()))) UseFallback(tab);
         }
         SizeHost(side);
+        tab.pane.ResumeAppearance();
         if (tab.InRegistry() || !tab.pane.ChangingLayout()) ShowWindow(tab.ViewWindow(), SW_SHOWNA);
         UpdateAddress(i);
         UpdateFilterBar(i);
@@ -986,7 +1036,12 @@ private:
             if (old) ShowWindow(old, SW_HIDE);
             TabCtrl_SetCurSel(side.tabs, static_cast<int>(index));
         }
-        if (focus) FocusSide(i);
+        if (focus) {
+            if (!side.Current().InRegistry() && side.Current().pane.ChangingLayout()) {
+                SetActive(i);
+                compactFocus_ = i;
+            } else FocusSide(i);
+        }
         return true;
     }
 
@@ -1059,6 +1114,9 @@ private:
 
     void RefreshAppearance(bool initial = false) {
         if (!SetCurrentTheme(ResolveTheme(settings_.appearance)) && !initial) return;
+        const bool dark = CurrentTheme().dark && !CurrentTheme().highContrast;
+        if (!initial && darkPaneMode_ != dark) paneAppearancePending_ = true;
+        darkPaneMode_ = dark;
         ThemeWindow(window_);
         ThemeControls(window_);
         for (int i = 0; i < 2; ++i) {
@@ -1070,7 +1128,8 @@ private:
             if (window != reinterpret_cast<HWND>(main)) PostMessageW(window, AppearanceChanged, 0, 0);
             return TRUE;
         }, reinterpret_cast<LPARAM>(window_));
-        menuAppearance_.Apply(window_);
+        menuAppearance_.Apply(window_, settings_.showMenuIcons);
+        UpdatePaneAppearance();
         RedrawWindow(window_, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
     }
 
@@ -1125,6 +1184,37 @@ private:
 
     bool CanTransfer() const {
         return !operating_ && sides_[0].Current().HasFileView() && sides_[1].Current().HasFileView();
+    }
+
+    bool CommandAvailable(int command) const {
+        const auto& side = sides_[active_];
+        const auto& tab = side.Current();
+        const bool ready = !tab.Busy(), files = tab.HasFileView();
+        switch (command) {
+        case Copy: case Move: case CompareFiles: case SynchronizeFolders:
+        case CompareFolders: case SelectNewerAndHideIdentical:
+            return CanTransfer();
+        case OpenInOtherPane: return ready && !sides_[1 - active_].Current().Busy();
+        case RecentFolders: return ready && !settings_.recentFolders.empty();
+        case CommandHistory: return !settings_.commandHistory.empty();
+        case OpenNameFilter: return ready;
+        case ClearNameFilter: return ready && tab.filterShown;
+        case FocusCommand: case InsertCommandPath: case ManageFolderViews: case SvgThumbnails:
+        case ViewFile: case EditFile: case NewFolder: case NewFile: case RemoveFiles: case RemovePermanently:
+        case Properties:
+            return files;
+        case RegistryNewKey: case RegistryNewValue: return tab.InRegistry() && tab.registry.CanCreate();
+        case RegistryRenameKey: return tab.InRegistry() && tab.registry.CanRename();
+        case RegistryEditValue: return tab.InRegistry() && tab.registry.CanEdit();
+        case RegistryDeleteItem: return tab.InRegistry() && tab.registry.CanDelete();
+        case RestoreSelection: return files && HasRememberedSelection(tab);
+        case CompactFolderView: return Pane::HasWindowsCompactView() || CanTransfer();
+        case AddTab: return side.folders.size() < MaximumTabs;
+        case CloseTab: case NextTab: case PreviousTab: return side.folders.size() > 1;
+        }
+        if ((command >= ViewExtraLarge && command <= ViewContent) ||
+            (command >= SelectGroup && command <= CopyPathsAndDetails)) return files;
+        return true;
     }
 
     bool BrowseRegistry(int i, const std::wstring& requested, bool remember = true, bool focus = true) {
@@ -1353,6 +1443,10 @@ private:
         snapshot.restoreSession = settings_.restoreSession;
         snapshot.showHidden = settings_.showHidden;
         snapshot.compactView = settings_.compactView;
+        snapshot.showMenuIcons = settings_.showMenuIcons;
+        snapshot.showToolbar = settings_.showToolbar;
+        snapshot.toolbarCommands = settings_.toolbarCommands;
+        snapshot.svgBackground = settings_.svgBackground;
         snapshot.language = settings_.language;
         snapshot.appearance = settings_.appearance;
         snapshot.favorites = settings_.favorites;
@@ -1389,9 +1483,19 @@ private:
         }
         const bool changedAppearance = settings_.appearance.mode != updated.appearance.mode ||
             settings_.appearance.accent != updated.appearance.accent;
+        const bool changedMenu = settings_.showMenuIcons != updated.showMenuIcons;
+        const bool changedToolbar = settings_.showToolbar != updated.showToolbar ||
+            settings_.toolbarCommands != updated.toolbarCommands;
         settings_ = std::move(updated);
         UpdateRecentButtons();
+        if (changedToolbar) {
+            toolbar_.Show(window_, settings_.showToolbar, settings_.toolbarCommands);
+            toolbar_.SetFont(font_, dpi_);
+            UpdateToolbarCommands();
+            Layout();
+        }
         if (changedAppearance) RefreshAppearance();
+        if (changedMenu) menuAppearance_.Apply(window_, settings_.showMenuIcons);
         UpdateSearchEditor(settings_.editor);
         return true;
     }
@@ -1630,8 +1734,29 @@ private:
         if (!pane.Busy()) GetCurrentDirectoryPath(pane.Browser(), directory);
         ShowSearch(window_, directory, settings_.editor, [](HWND owner, const std::wstring& path) {
             auto* self = reinterpret_cast<MainWindow*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
-            if (self) self->GoToSearchResult(path);
+            if (self) self->GoToSearchResult(self->active_, path);
         });
+    }
+
+    void OpenSvgThumbnails() {
+        const auto& tab = sides_[active_].Current();
+        if (!tab.HasFileView()) return;
+        std::wstring folder;
+        if (FAILED(GetCurrentDirectoryPath(tab.pane.Browser(), folder)) || folder.empty()) {
+            Info(L10n(L"Open a file-system folder to view SVG thumbnails."));
+            return;
+        }
+        svgGallerySide_ = active_;
+        if (!ShowSvgGallery(window_, folder, [](HWND owner, const std::wstring& path) {
+            auto* self = reinterpret_cast<MainWindow*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
+            if (self) self->GoToSearchResult(self->svgGallerySide_, path);
+        }, settings_.svgBackground, [](HWND owner, SvgBackground background) {
+            auto* self = reinterpret_cast<MainWindow*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
+            if (!self || self->settings_.svgBackground == background) return;
+            auto updated = self->Snapshot();
+            updated.svgBackground = background;
+            self->SavePreferences(std::move(updated));
+        })) Info(L10n(L"SVG thumbnails unavailable."));
     }
 
     void FindRegistry() {
@@ -1664,8 +1789,8 @@ private:
         tab.searchFolder.clear();
     }
 
-    void GoToSearchResult(const std::wstring& path) {
-        auto& tab = sides_[active_].Current();
+    void GoToSearchResult(int side, const std::wstring& path) {
+        auto& tab = sides_[side].Current();
         if (operating_ || !tab.HasFileView()) return;
         PIDLIST_ABSOLUTE raw = nullptr;
         HRESULT result = SHParseDisplayName(path.c_str(), nullptr, &raw, 0, nullptr);
@@ -1686,7 +1811,7 @@ private:
             return;
         }
         SetForegroundWindow(window_);
-        FocusSide(active_);
+        FocusSide(side);
         if (SameFolderViewPath(tab.path, tab.searchFolder)) SelectSearchResult(tab);
         else {
             result = tab.pane.Navigate(tab.searchFolder.c_str());
@@ -1938,6 +2063,7 @@ private:
         case ExplorerFolderOptions: ShowExplorerOptions(); break;
         case CompactFolderView: ToggleCompactView(); break;
         case ShowHiddenItems: ToggleHiddenItems(); break;
+        case SvgThumbnails: OpenSvgThumbnails(); break;
         case Help: OpenHelp(); break;
         case Properties: {
             if (!side.Current().HasFileView()) break;
@@ -1969,7 +2095,10 @@ private:
                 if (tab.id != id) continue;
                 const bool changingLayout = tab.pane.ChangingLayout();
                 if (tab.pane.ContinueLayoutChange(result)) return;
-                if (tab.InRegistry()) return;
+                if (tab.InRegistry()) {
+                    RestoreFocusAfterCompact();
+                    return;
+                }
                 if (SUCCEEDED(result)) {
                     tab.initializing = false;
                     auto location = tab.pane.Location();
@@ -2027,6 +2156,7 @@ private:
             windowsCompact_ = Pane::UsesWindowsCompactView();
             if (!CreateControls()) return -1;
             RefreshAppearance(true);
+            UpdateToolbarCommands();
             WatchSystemAppearance(window_);
             if (Pane::HasWindowsCompactView()) SetTimer(window_, windowsCompactTimer, 500, nullptr);
             return 0;
@@ -2039,10 +2169,11 @@ private:
         case WM_DRAWITEM:
             if (menuAppearance_.Draw(*reinterpret_cast<const DRAWITEMSTRUCT*>(l))) return TRUE;
             break;
-        case WM_MENUCHAR:
-            if (CurrentTheme().dark && !CurrentTheme().highContrast)
-                return menuAppearance_.Mnemonic(w, reinterpret_cast<HMENU>(l));
+        case WM_MENUCHAR: {
+            LRESULT result = 0;
+            if (menuAppearance_.Mnemonic(w, reinterpret_cast<HMENU>(l), result)) return result;
             break;
+        }
         case WM_SIZE:
             if (w != SIZE_MINIMIZED && command_ && !changingDpi_) Layout();
             return 0;
@@ -2065,6 +2196,7 @@ private:
             SetWindowPos(window_, nullptr, rect->left, rect->top,
                          rect->right - rect->left, rect->bottom - rect->top, SWP_NOZORDER | SWP_NOACTIVATE);
             changingDpi_ = false;
+            menuAppearance_.Apply(window_, settings_.showMenuIcons);
             Layout();
             return 0;
         }
@@ -2088,36 +2220,13 @@ private:
         case WM_INITMENUPOPUP: {
             const HMENU menu = reinterpret_cast<HMENU>(w);
             const auto& side = sides_[active_];
-            const auto enabled = [menu](UINT id, bool state) {
-                EnableMenuItem(menu, id, MF_BYCOMMAND | (state ? MF_ENABLED : MF_GRAYED));
-            };
-            enabled(Copy, CanTransfer());
-            enabled(Move, CanTransfer());
             const auto& tab = side.Current();
-            const bool ready = !tab.Busy();
-            const bool files = tab.HasFileView();
-            enabled(OpenInOtherPane, ready && !sides_[1 - active_].Current().Busy());
-            enabled(RecentFolders, ready && !settings_.recentFolders.empty());
-            enabled(CommandHistory, !settings_.commandHistory.empty());
-            enabled(OpenNameFilter, ready);
-            enabled(ClearNameFilter, ready && side.Current().filterShown);
-            enabled(FocusCommand, files);
-            enabled(InsertCommandPath, files);
-            enabled(ManageFolderViews, files);
-            enabled(CompareFiles, CanTransfer());
-            enabled(SynchronizeFolders, CanTransfer());
-            for (UINT id : {ViewFile, EditFile, NewFolder, NewFile, RemoveFiles, RemovePermanently, Properties})
-                enabled(id, files);
-            enabled(RegistryNewKey, tab.InRegistry() && tab.registry.CanCreate());
-            enabled(RegistryRenameKey, tab.InRegistry() && tab.registry.CanRename());
-            enabled(RegistryNewValue, tab.InRegistry() && tab.registry.CanCreate());
-            enabled(RegistryEditValue, tab.InRegistry() && tab.registry.CanEdit());
-            enabled(RegistryDeleteItem, tab.InRegistry() && tab.registry.CanDelete());
+            for (int i = 0, count = GetMenuItemCount(menu); i < count; ++i) {
+                const int id = static_cast<int>(GetMenuItemID(menu, i));
+                if (ToolbarCommands::Find(id))
+                    EnableMenuItem(menu, i, MF_BYPOSITION | (CommandAvailable(id) ? MF_ENABLED : MF_GRAYED));
+            }
             if (GetMenuState(menu, SelectGroup, MF_BYCOMMAND) != static_cast<UINT>(-1)) {
-                for (UINT id = SelectGroup; id <= CopyPathsAndDetails; ++id) enabled(id, files);
-                enabled(RestoreSelection, files && HasRememberedSelection(side.Current()));
-                enabled(CompareFolders, CanTransfer());
-                enabled(SelectNewerAndHideIdentical, CanTransfer());
                 const bool filtered = sides_[0].Current().pane.HasComparisonFilter() ||
                     sides_[1].Current().pane.HasComparisonFilter();
                 CheckMenuItem(menu, SelectNewerAndHideIdentical, MF_BYCOMMAND | (filtered ? MF_CHECKED : MF_UNCHECKED));
@@ -2125,28 +2234,28 @@ private:
             if (GetMenuState(menu, ViewExtraLarge, MF_BYCOMMAND) != static_cast<UINT>(-1)) {
                 const bool system = Pane::HasWindowsCompactView();
                 if (system) RefreshWindowsCompactView();
-                enabled(CompactFolderView, system || CanTransfer());
                 const bool compact = system ? windowsCompact_ : settings_.compactView;
                 CheckMenuItem(menu, CompactFolderView,
                               MF_BYCOMMAND | (compact ? MF_CHECKED : MF_UNCHECKED));
                 CheckMenuItem(menu, ShowHiddenItems,
                               MF_BYCOMMAND | (settings_.showHidden ? MF_CHECKED : MF_UNCHECKED));
                 FolderViewStyle style;
-                const bool available = files && SUCCEEDED(ReadFolderView(side.Current().pane.Browser(), style));
+                const bool available = tab.HasFileView() && SUCCEEDED(ReadFolderView(tab.pane.Browser(), style));
                 for (UINT id = ViewExtraLarge; id <= ViewContent; ++id) {
-                    enabled(id, files);
                     CheckMenuItem(menu, id, MF_BYCOMMAND | MF_UNCHECKED);
                     if (available && viewStyles[id - ViewExtraLarge] == style)
                         CheckMenuRadioItem(menu, ViewExtraLarge, ViewContent, id, MF_BYCOMMAND);
                 }
             }
-            enabled(AddTab, side.folders.size() < MaximumTabs);
-            for (UINT id : {CloseTab, NextTab, PreviousTab}) enabled(id, side.folders.size() > 1);
             return 0;
         }
         case WM_COMMAND: {
             if (operating_) return 0;
             const int id = LOWORD(w), event = HIWORD(w);
+            if (id == ToolbarMore) {
+                PostMessageW(window_, toolbarOverflowRequested, 0, 0);
+                return 0;
+            }
             if (id == CommandField) {
                 if (event == EN_CHANGE && !choosingHistory_) ResetCommandHistoryStep();
                 return 0;
@@ -2211,6 +2320,8 @@ private:
             break;
         case WM_NOTIFY: {
             auto* notice = reinterpret_cast<NMHDR*>(l);
+            if (notice->hwndFrom == toolbar_.Window() && notice->code == NM_CUSTOMDRAW)
+                return toolbar_.Draw(*reinterpret_cast<const NMCUSTOMDRAW*>(l));
             if (!operating_ && notice->code == NM_DBLCLK) {
                 for (int i = 0; i < 2; ++i) {
                     const auto& tab = sides_[i].Current();
@@ -2243,6 +2354,9 @@ private:
         case navigationChanged: TabNavigated(w, static_cast<HRESULT>(l)); return 0;
         case recentFoldersRequested:
             if (w < sides_.size()) ShowRecentFolders(static_cast<int>(w));
+            return 0;
+        case toolbarOverflowRequested:
+            if (!operating_) toolbar_.ShowOverflow(window_);
             return 0;
         case tabReordered:
         case tabMiddleClosed:
@@ -2282,6 +2396,8 @@ private:
             StopWatchingSystemAppearance();
             CloseSearch();
             CloseRegistrySearch();
+            CloseSvgGallery();
+            toolbar_.Show(window_, false, {});
             for (auto& side : sides_) {
                 for (auto& tab : side.folders) {
                     tab->registry.Close();
@@ -2302,98 +2418,105 @@ HMENU CreateMainMenu() {
         AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(menu), title);
         return menu;
     };
-    const auto item = [](HMENU menu, UINT id, PCWSTR text) {
+    const auto item = [](HMENU menu, int id, PCWSTR text = nullptr) {
+        if (!text) {
+            const auto* action = ToolbarCommands::Find(id);
+            if (!action) return;
+            text = L10n(action->label);
+        }
         AppendMenuW(menu, MF_STRING, id, text);
     };
     HMENU file = popup(L10n(L"&File"));
-    item(file, ViewFile, L10n(L"&View file\tF3"));
-    item(file, EditFile, L10n(L"&Edit file\tF4"));
-    item(file, NewFile, L10n(L"&New file…\tShift+F4"));
-    item(file, Copy, L10n(L"&Copy to the other pane\tF5"));
-    item(file, Move, L10n(L"&Move to the other pane\tF6"));
-    item(file, NewFolder, L10n(L"New &folder\tF7"));
+    item(file, ViewFile);
+    item(file, EditFile);
+    item(file, NewFile);
+    item(file, Copy);
+    item(file, Move);
+    item(file, NewFolder);
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
-    item(file, RemoveFiles, L10n(L"&Delete\tDel / F8"));
-    item(file, RemovePermanently, L10n(L"Delete &permanently\tShift+Del"));
-    item(file, Properties, L10n(L"P&roperties…\tAlt+Enter"));
+    item(file, RemoveFiles);
+    item(file, RemovePermanently);
+    item(file, Properties);
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
-    item(file, RegistryNewKey, L10n(L"New registry &key…\tF7"));
-    item(file, RegistryRenameKey, L10n(L"&Rename registry key…\tF2"));
-    item(file, RegistryNewValue, L10n(L"New registry &value…\tShift+F4"));
-    item(file, RegistryEditValue, L10n(L"Edit re&gistry value…\tF4"));
-    item(file, RegistryDeleteItem, L10n(L"Delete registr&y item…\tDel / F8"));
+    item(file, RegistryNewKey);
+    item(file, RegistryRenameKey);
+    item(file, RegistryNewValue);
+    item(file, RegistryEditValue);
+    item(file, RegistryDeleteItem);
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
-    item(file, Exit, L10n(L"E&xit\tAlt+F4"));
+    item(file, Exit);
     HMENU select = popup(L10n(L"Se&lect"));
-    item(select, SelectGroup, L10n(L"&Select group…\tNum+"));
-    item(select, DeselectGroup, L10n(L"&Deselect group…\tNum-"));
-    item(select, SelectAll, L10n(L"Select &all\tCtrl+Num+"));
-    item(select, DeselectAll, L10n(L"Deselect a&ll\tCtrl+Num-"));
-    item(select, InvertSelection, L10n(L"&Invert selection\tNum*"));
-    item(select, SelectByExtension, L10n(L"Select all with the same &extension\tAlt+Num+"));
+    item(select, SelectGroup);
+    item(select, DeselectGroup);
+    item(select, SelectAll);
+    item(select, DeselectAll);
+    item(select, InvertSelection);
+    item(select, SelectByExtension);
     AppendMenuW(select, MF_SEPARATOR, 0, nullptr);
-    item(select, RememberSelection, L10n(L"&Remember selection"));
-    item(select, RestoreSelection, L10n(L"Res&tore selection\tNum/"));
-    item(select, SaveSelection, L10n(L"Save selection to &file…"));
-    item(select, LoadSelection, L10n(L"L&oad selection from file…"));
+    item(select, RememberSelection);
+    item(select, RestoreSelection);
+    item(select, SaveSelection);
+    item(select, LoadSelection);
     AppendMenuW(select, MF_SEPARATOR, 0, nullptr);
-    item(select, CopyNames, L10n(L"Copy selected &names to clipboard"));
-    item(select, CopyPaths, L10n(L"Copy names with &paths to clipboard"));
-    item(select, CopyDetails, L10n(L"Copy names and detai&ls to clipboard"));
-    item(select, CopyPathsAndDetails, L10n(L"Copy paths and details to clip&board"));
+    item(select, CopyNames);
+    item(select, CopyPaths);
+    item(select, CopyDetails);
+    item(select, CopyPathsAndDetails);
     AppendMenuW(select, MF_SEPARATOR, 0, nullptr);
-    item(select, CompareFolders, L10n(L"&Compare folders\tShift+F2"));
-    item(select, SelectNewerAndHideIdentical, L10n(L"Select ne&wer and hide identical files"));
+    item(select, CompareFolders);
+    item(select, SelectNewerAndHideIdentical);
     HMENU nav = popup(L10n(L"&Go"));
-    item(nav, LocationsLeft, L10n(L"&Left locations\tAlt+F1"));
-    item(nav, LocationsRight, L10n(L"&Right locations\tAlt+F2"));
-    item(nav, SwitchPane, L10n(L"&Switch panes\tTab"));
-    item(nav, OpenInOtherPane, L10n(L"Open &folder in the other pane\tCtrl+Shift+O"));
-    item(nav, RecentFolders, L10n(L"R&ecent folders…"));
-    item(nav, FocusAddress, L10n(L"Enter &path\tCtrl+L"));
-    item(nav, OpenAddress, L10n(L"&Open the entered path\tEnter"));
-    item(nav, FocusCommand, L10n(L"Co&mmand line\tCtrl+E"));
-    item(nav, CommandHistory, L10n(L"Command line &history…"));
-    item(nav, InsertCommandPath, L10n(L"&Insert full path into command line\tCtrl+Shift+Enter"));
+    item(nav, LocationsLeft);
+    item(nav, LocationsRight);
+    item(nav, SwitchPane);
+    item(nav, OpenInOtherPane);
+    item(nav, RecentFolders);
+    item(nav, FocusAddress);
+    item(nav, OpenAddress);
+    item(nav, FocusCommand);
+    item(nav, CommandHistory);
+    item(nav, InsertCommandPath);
     AppendMenuW(nav, MF_SEPARATOR, 0, nullptr);
-    item(nav, Root, L10n(L"Current drive &root"));
-    item(nav, Back, L10n(L"&Back\tAlt+←"));
-    item(nav, Forward, L10n(L"For&ward\tAlt+→"));
-    item(nav, Up, L10n(L"&Up one level\tBackspace / Alt+↑"));
-    item(nav, ThisPC, L10n(L"&This PC"));
-    item(nav, Refresh, L10n(L"&Refresh\tCtrl+R"));
+    item(nav, Root);
+    item(nav, Back);
+    item(nav, Forward);
+    item(nav, Up);
+    item(nav, ThisPC);
+    item(nav, Refresh);
     HMENU view = popup(L10n(L"&View"));
     for (UINT id = ViewExtraLarge; id <= ViewContent; ++id)
         item(view, id, FolderViewLabel(viewStyles[id - ViewExtraLarge]));
     AppendMenuW(view, MF_SEPARATOR, 0, nullptr);
     item(view, CompactFolderView, Pane::HasWindowsCompactView()
         ? L10n(L"&Compact view (Windows)") : L10n(L"&Compact view"));
-    item(view, ShowHiddenItems, L10n(L"Show &hidden items"));
-    item(view, OpenNameFilter, L10n(L"&Quick name filter\tCtrl+S"));
-    item(view, ClearNameFilter, L10n(L"Clear quick &filter\tEsc"));
-    item(view, ManageFolderViews, L10n(L"&Saved DvouPanel views…"));
-    item(view, ExplorerFolderOptions, L10n(L"Windows File Explorer &Options…"));
+    item(view, ShowHiddenItems);
+    item(view, SvgThumbnails);
+    item(view, OpenNameFilter);
+    item(view, ClearNameFilter);
+    item(view, ManageFolderViews);
+    item(view, ExplorerFolderOptions);
     HMENU tabs = popup(L10n(L"&Tabs"));
-    item(tabs, AddTab, L10n(L"&New tab\tCtrl+T"));
-    item(tabs, CloseTab, L10n(L"&Close tab\tCtrl+W"));
-    item(tabs, NextTab, L10n(L"&Next tab\tCtrl+Tab"));
-    item(tabs, PreviousTab, L10n(L"&Previous tab\tCtrl+Shift+Tab"));
+    item(tabs, AddTab);
+    item(tabs, CloseTab);
+    item(tabs, NextTab);
+    item(tabs, PreviousTab);
     HMENU tools = popup(L10n(L"T&ools"));
-    item(tools, FindInFolders, L10n(L"&Find…\tAlt+F7"));
-    item(tools, RegistryFind, L10n(L"Find in the &Registry…"));
+    item(tools, FindInFolders);
+    item(tools, RegistryFind);
     AppendMenuW(tools, MF_SEPARATOR, 0, nullptr);
-    item(tools, CompareFiles, L10n(L"&Compare file contents…"));
-    item(tools, SynchronizeFolders, L10n(L"&Synchronize folders…"));
+    item(tools, CompareFiles);
+    item(tools, SynchronizeFolders);
     HMENU settings = popup(L10n(L"&Settings"));
-    item(settings, AddFavorite, L10n(L"&Add current folder to favorites"));
-    item(settings, OpenSettings, L10n(L"&Settings…"));
+    item(settings, AddFavorite);
+    item(settings, OpenSettings);
     HMENU help = popup(L10n(L"&Help"));
-    item(help, Help, L10n(L"Open &user guide\tF1"));
+    item(help, Help);
     return bar;
 }
 
 int Run(HINSTANCE instance, int show, const Settings& saved) {
-    INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES | ICC_WIN95_CLASSES | ICC_TAB_CLASSES};
+    INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES | ICC_WIN95_CLASSES |
+        ICC_TAB_CLASSES | ICC_BAR_CLASSES};
     InitCommonControlsEx(&controls);
     SetCurrentTheme(ResolveTheme(saved.appearance));
     MainWindow app(saved);
@@ -2443,11 +2566,14 @@ int Run(HINSTANCE instance, int show, const Settings& saved) {
         MSG msg{};
         BOOL next = 0;
         while ((next = GetMessageW(&msg, nullptr, 0, 0)) > 0) {
-            if (!TranslateSearchMessage(msg) && !TranslateRegistrySearchMessage(msg) && !app.PreTranslate(msg)) {
+            if (!TranslateSearchMessage(msg) && !TranslateRegistrySearchMessage(msg) &&
+                !TranslateSvgGalleryMessage(msg) && !app.PreTranslate(msg)) {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
             }
             app.SyncFocus();
+            app.UpdatePaneAppearance();
+            app.UpdateToolbarCommands();
         }
         result = next == 0 ? static_cast<int>(msg.wParam) : 1;
     }

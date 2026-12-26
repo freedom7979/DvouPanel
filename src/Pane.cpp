@@ -35,7 +35,7 @@ void PaintPaneSurface(HWND window, HDC dc) {
 LRESULT CALLBACK PaneSurface(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR cover) {
     if (message == WM_NCHITTEST && cover) return HTTRANSPARENT;
     if (message == WM_NCDESTROY) RemoveWindowSubclass(window, PaneSurface, id);
-    if (UsesDarkSurface()) {
+    if (cover || UsesDarkSurface()) {
         if (message == WM_ERASEBKGND || message == WM_PRINTCLIENT) {
             if (w) PaintPaneSurface(window, reinterpret_cast<HDC>(w));
             return TRUE;
@@ -84,6 +84,19 @@ HRESULT ApplyNativeLayout(IExplorerBrowser* browser, bool legacy) {
         options->Release();
     }
     return result;
+}
+
+bool ContainsDirectUi(HWND root) {
+    bool found = false;
+    EnumChildWindows(root, [](HWND window, LPARAM parameter) -> BOOL {
+        wchar_t name[32]{};
+        if (GetClassNameW(window, name, ARRAYSIZE(name)) && !_wcsicmp(name, L"DirectUIHWND")) {
+            *reinterpret_cast<bool*>(parameter) = true;
+            return FALSE;
+        }
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&found));
+    return found;
 }
 
 void RestoreSelection(IExplorerBrowser* browser, IShellItemArray* items) {
@@ -214,6 +227,7 @@ public:
 
     HRESULT STDMETHODCALLTYPE OnNavigationComplete(PCIDLIST_ABSOLUTE folder) override {
         if (!owner_) return S_OK;
+        if (!owner_->ChangingLayout()) owner_->RememberNavigation(folder);
         const auto filter = Filter();
         if (filter && !owner_->ChangingLayout() && !ILIsEqual(filter->folder.get(), folder))
             SetFilter(nullptr);
@@ -236,7 +250,7 @@ public:
             view->Release();
         }
         owner_->ApplyAppearance();
-        owner_->CoverNavigation(false);
+        if (!owner_->changingAppearance_) owner_->CoverNavigation(false);
         owner_->Notify(S_OK);
         return S_OK;
     }
@@ -244,7 +258,8 @@ public:
     HRESULT STDMETHODCALLTYPE OnNavigationFailed(PCIDLIST_ABSOLUTE) override {
         if (owner_) {
             owner_->navigating_ = false;
-            owner_->CoverNavigation(false);
+            owner_->historyTarget_.reset();
+            if (!owner_->changingAppearance_) owner_->CoverNavigation(false);
             // This callback supplies the attempted folder but no error code.
             owner_->Notify(E_FAIL);
         }
@@ -398,8 +413,16 @@ HRESULT Pane::Create(HWND parent, HWND notifyWindow, UINT changedMessage, UINT_P
     notifyWindow_ = notifyWindow;
     changedMessage_ = changedMessage;
     tabId_ = tabId;
+    showHidden_ = showHidden;
     SetWindowSubclass(parent_, PaneSurface, paneSurfaceSubclass, 0);
     if (UsesDarkSurface()) InvalidateRect(parent_, nullptr, TRUE);
+
+    const HRESULT result = InitializeBrowser(showHidden, compactView);
+    if (FAILED(result)) Close();
+    return result;
+}
+
+HRESULT Pane::InitializeBrowser(bool showHidden, bool compact) {
     RECT bounds{};
     GetClientRect(parent_, &bounds);
 
@@ -433,19 +456,35 @@ HRESULT Pane::Create(HWND parent, HWND notifyWindow, UINT changedMessage, UINT_P
             filterSite->Release();
         }
     }
-    if (SUCCEEDED(hr) && !HasWindowsCompactView() && compactView)
+    if (SUCCEEDED(hr)) {
+        // The tab owns its navigation history so it can recreate the Shell browser.
+        EXPLORER_BROWSER_OPTIONS options = EBO_NONE;
+        browser_->GetOptions(&options);
+        hr = browser_->SetOptions(static_cast<EXPLORER_BROWSER_OPTIONS>(options | EBO_NOTRAVELLOG));
+    }
+    if (SUCCEEDED(hr) && !HasWindowsCompactView() && compact)
         legacyLayout_ = SUCCEEDED(ApplyNativeLayout(browser_, true));
-    if (FAILED(hr)) Close();
     return hr;
 }
 
-void Pane::Close() {
+void Pane::ReleaseBrowser() {
     if (events_) events_->Detach();
     if (advised_) browser_->Unadvise(cookie_);
     if (initialized_) browser_->Destroy();
     if (input_) input_->Release();
     if (browser_) browser_->Release();
     if (events_) events_->Release();
+    browser_ = nullptr;
+    input_ = nullptr;
+    events_ = nullptr;
+    viewRoot_ = nullptr;
+    advised_ = initialized_ = navigating_ = false;
+}
+
+void Pane::Close() {
+    ReleaseBrowser();
+    if (appearanceEvents_) appearanceEvents_->Release();
+    appearanceEvents_ = nullptr;
     if (navigationCover_) DestroyWindow(navigationCover_);
     if (parent_) RemoveWindowSubclass(parent_, PaneSurface, paneSurfaceSubclass);
     if (selectionBeforeLayout_) selectionBeforeLayout_->Release();
@@ -455,15 +494,16 @@ void Pane::Close() {
     notifyWindow_ = nullptr;
     viewRoot_ = nullptr;
     navigationCover_ = nullptr;
-    browser_ = nullptr;
-    input_ = nullptr;
-    events_ = nullptr;
     location_ = nullptr;
     selectionBeforeLayout_ = nullptr;
     layoutLocation_.clear();
     returningToFolder_ = legacyLayout_ = false;
+    changingAppearance_ = false;
     fileSystemFolder_ = false;
-    advised_ = initialized_ = navigating_ = false;
+    navigating_ = false;
+    history_.clear();
+    historyIndex_ = 0;
+    historyTarget_.reset();
 }
 
 void Pane::Resize(RECT bounds) {
@@ -472,8 +512,15 @@ void Pane::Resize(RECT bounds) {
 }
 
 HRESULT Pane::Navigate(PCWSTR path) {
-    if (!browser_) return E_UNEXPECTED;
     if (!path || !*path) return E_INVALIDARG;
+    if (!browser_) {
+        if (!IsWindow(parent_)) return E_UNEXPECTED;
+        const HRESULT created = InitializeBrowser(showHidden_, legacyLayout_);
+        if (FAILED(created)) {
+            ReleaseBrowser();
+            return created;
+        }
+    }
 
     IShellItem* item = nullptr;
     HRESULT hr = SHCreateItemFromParsingName(path, nullptr, IID_PPV_ARGS(&item));
@@ -488,11 +535,37 @@ HRESULT Pane::Navigate(PCWSTR path) {
 }
 
 HRESULT Pane::Back() {
-    return browser_ ? browser_->BrowseToIDList(nullptr, SBSP_NAVIGATEBACK) : E_UNEXPECTED;
+    return historyIndex_ == 0 ? S_FALSE : NavigateHistory(historyIndex_ - 1);
 }
 
 HRESULT Pane::Forward() {
-    return browser_ ? browser_->BrowseToIDList(nullptr, SBSP_NAVIGATEFORWARD) : E_UNEXPECTED;
+    return historyIndex_ + 1 >= history_.size() ? S_FALSE : NavigateHistory(historyIndex_ + 1);
+}
+
+HRESULT Pane::NavigateHistory(size_t index) {
+    if (!browser_ || Busy()) return S_FALSE;
+    historyTarget_ = index;
+    const HRESULT result = browser_->BrowseToIDList(history_[index].get(), SBSP_ABSOLUTE);
+    if (result != S_OK) historyTarget_.reset();
+    return result;
+}
+
+void Pane::RememberNavigation(PCIDLIST_ABSOLUTE folder) {
+    if (historyTarget_) {
+        historyIndex_ = *historyTarget_;
+        historyTarget_.reset();
+        return;
+    }
+    if (!history_.empty() && ILIsEqual(history_[historyIndex_].get(), folder)) return;
+    std::unique_ptr<ITEMIDLIST, FreePidl> copy(ILCloneFull(folder));
+    if (!copy) return;
+    try {
+        if (historyIndex_ + 1 < history_.size()) {
+            history_.resize(historyIndex_ + 2);
+            history_.back() = std::move(copy);
+        } else history_.push_back(std::move(copy));
+        historyIndex_ = history_.size() - 1;
+    } catch (const std::bad_alloc&) {}
 }
 
 HRESULT Pane::Up() {
@@ -511,6 +584,7 @@ HRESULT Pane::Refresh() {
 }
 
 HRESULT Pane::SetShowHidden(bool show) {
+    showHidden_ = show;
     if (!events_) return E_UNEXPECTED;
     events_->SetShowHidden(show);
     return Busy() ? S_OK : Refresh();
@@ -590,24 +664,14 @@ HRESULT Pane::SetCompactView(bool compact) {
     if (FAILED(result)) return result;
     legacyLayout_ = legacy;
     if (Busy()) return S_OK;
-
     result = browser_->GetOptions(&optionsBeforeLayout_);
     if (FAILED(result)) return result;
-    result = browser_->SetOptions(static_cast<EXPLORER_BROWSER_OPTIONS>(
-        optionsBeforeLayout_ | EBO_NOTRAVELLOG));
+    const auto flags = static_cast<EXPLORER_BROWSER_OPTIONS>(optionsBeforeLayout_ | EBO_NOTRAVELLOG);
+    result = browser_->SetOptions(flags);
     if (FAILED(result)) return result;
 
-    // The Shell creates the new layout only when opening a different location.
-    // Keep this temporary navigation out of the tab's Back/Forward history.
     layoutLocation_ = location_;
-    IFolderView2* view = nullptr;
-    modeBeforeLayout_ = FVM_AUTO;
-    iconBeforeLayout_ = -1;
-    if (SUCCEEDED(browser_->GetCurrentView(IID_PPV_ARGS(&view)))) {
-        view->GetViewModeAndIconSize(&modeBeforeLayout_, &iconBeforeLayout_);
-        view->GetSelection(FALSE, &selectionBeforeLayout_);
-        view->Release();
-    }
+    CaptureView();
     result = Navigate(!_wcsicmp(layoutLocation_.c_str(), ComputerFolder) ? RecycleBinFolder : ComputerFolder);
     if (FAILED(result)) {
         browser_->SetOptions(optionsBeforeLayout_);
@@ -618,14 +682,26 @@ HRESULT Pane::SetCompactView(bool compact) {
     return result;
 }
 
+void Pane::CaptureView() {
+    IFolderView2* view = nullptr;
+    modeBeforeLayout_ = FVM_AUTO;
+    iconBeforeLayout_ = -1;
+    if (SUCCEEDED(browser_->GetCurrentView(IID_PPV_ARGS(&view)))) {
+        view->GetViewModeAndIconSize(&modeBeforeLayout_, &iconBeforeLayout_);
+        view->GetSelection(FALSE, &selectionBeforeLayout_);
+        view->Release();
+    }
+}
+
 bool Pane::ContinueLayoutChange(HRESULT& result) {
     if (layoutLocation_.empty()) return false;
-    if (!returningToFolder_ && SUCCEEDED(result)) {
+    if (!changingAppearance_ && !returningToFolder_ && SUCCEEDED(result)) {
         returningToFolder_ = true;
         result = Navigate(layoutLocation_.c_str());
         if (SUCCEEDED(result)) return true;
     }
     browser_->SetOptions(optionsBeforeLayout_);
+    changingAppearance_ = false;
     layoutLocation_.clear();
     returningToFolder_ = false;
 
@@ -639,6 +715,7 @@ bool Pane::ContinueLayoutChange(HRESULT& result) {
     if (SUCCEEDED(result)) RestoreSelection(browser_, selectionBeforeLayout_);
     if (selectionBeforeLayout_) selectionBeforeLayout_->Release();
     selectionBeforeLayout_ = nullptr;
+    CoverNavigation(false);
     return false;
 }
 
@@ -655,8 +732,52 @@ void Pane::ApplyAppearance() {
     if (viewRoot_) ThemeControls(parent_);
 }
 
+bool Pane::HasDirectView() const {
+    return viewRoot_ && ContainsDirectUi(viewRoot_);
+}
+
+void Pane::PrepareAppearance() {
+    if (!browser_ || !CanReplaceBrowser()) return;
+    if (!location_) {
+        ReleaseBrowser();
+        return;
+    }
+    optionsBeforeLayout_ = EBO_NOTRAVELLOG;
+    browser_->GetOptions(&optionsBeforeLayout_);
+
+    // ExplorerBrowser caches the palette for DirectUI. Release it before creating
+    // the replacement, with the cover blocking the old and unfinished surfaces.
+    layoutLocation_ = location_;
+    changingAppearance_ = true;
+    CaptureView();
+    CoverNavigation(true);
+    appearanceEvents_ = events_;
+    appearanceEvents_->AddRef();
+    ReleaseBrowser();
+}
+
+bool Pane::ResumeAppearance() {
+    if (!appearanceEvents_) return false;
+    const auto filter = appearanceEvents_->Filter();
+    appearanceEvents_->Release();
+    appearanceEvents_ = nullptr;
+    HRESULT result = InitializeBrowser(showHidden_, legacyLayout_);
+    if (SUCCEEDED(result)) {
+        events_->SetFilter(filter);
+        result = Navigate(layoutLocation_.c_str());
+    } else ReleaseBrowser();
+    if (result == S_OK) return true;
+
+    changingAppearance_ = false;
+    layoutLocation_.clear();
+    if (selectionBeforeLayout_) selectionBeforeLayout_->Release();
+    selectionBeforeLayout_ = nullptr;
+    CoverNavigation(false);
+    return false;
+}
+
 void Pane::CoverNavigation(bool show) {
-    if (!show || !UsesDarkSurface()) {
+    if (!show || (!changingAppearance_ && !UsesDarkSurface())) {
         if (navigationCover_) ShowWindow(navigationCover_, SW_HIDE);
         return;
     }

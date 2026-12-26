@@ -1,10 +1,10 @@
-# DvouPanel 0.9.2
+# DvouPanel 0.9.5
 
 DvouPanel je dvoupanelový správce souborů pro Windows 10 od verze 1703 a Windows 11 (x64). Oba panely používají systémový seznam souborů a mají vlastní záložky. Při prvním spuštění se vlevo otevřou Dokumenty a vpravo Stažené soubory. Aktivní panel má zvýrazněný rámeček.
 
 ## Instalace a spuštění
 
-- **Instalace pro aktuálního uživatele.** Spusťte `DvouPanel-Setup-0.9.2.exe`. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
+- **Instalace pro aktuálního uživatele.** Spusťte `DvouPanel-Setup-0.9.5.exe`. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
 - **Přenosná verze.** Rozbalte archiv do složky s právem zápisu a spusťte `DvouPanel.exe`. Vedle programu ponechte složku `lang` a soubory `README-cz.md` a `README-en.md` pro překlady a nápovědu pod F1.
 
 ## Umístění a záložky
@@ -61,7 +61,7 @@ V nabídce **Umístění…** v kterémkoli panelu vyberte **Registry**. Otevře
 | F5 / F6 | Zkopíruje nebo přesune vybrané položky do protějšího panelu. |
 | F7 | Otevře dialog pro vytvoření složky. Název navrhne podle vybrané položky a u souboru vynechá příponu. |
 | Del nebo F8 | Po potvrzení přesune vybrané položky do Koše. |
-| Shift+Del | Po potvrzení odstraní vybrané položky trvale. |
+| Shift+Del | Vyžádá si potvrzení před trvalým odstraněním vybraných položek. Fokus je na **OK**. |
 | Alt+Enter | Otevře systémové vlastnosti vybrané položky. |
 | Alt+F4 | Ukončí DvouPanel. |
 | Pravé tlačítko na položce | Otevře místní nabídku Windows pro danou položku. |
@@ -102,6 +102,10 @@ Ve Windows 11 ovládá **Zobrazit → Kompaktní zobrazení (Windows)** stejnou 
 
 **Zobrazit → Rychlý filtr názvu** (**Ctrl+S**) omezí zobrazené položky v aktuální složce. Zadejte část názvu nebo masku, například `*.txt`. Enter vrátí kurzor do seznamu, Esc filtr vypne. Každá záložka má vlastní filtr a přechod do jiné složky jej zruší.
 
+**Zobrazit → Náhledy SVG…** otevře galerii aktivní složky a zobrazí až 512 souborů. Volba **Zahrnout podsložky** rozšíří procházení do podsložek. Náhledy se načítají na pozadí a **F5** je obnoví. Poklepáním na miniaturu nebo tlačítkem **Přejít k souboru** vyberete soubor v panelu, ze kterého jste galerii otevřeli. Vestavěné vykreslování může vynechat text uvnitř obrázku a některé pokročilé prvky SVG. Pro miniatury SVG přímo ve výpisu Průzkumníka lze použít systémový doplněk. [Doplňky pro Průzkumník v Microsoft PowerToys](https://learn.microsoft.com/en-us/windows/powertoys/file-explorer)
+
+Volba **Pozadí** v galerii mění podklad miniatur na bílý, tmavý nebo šachovnici. Výchozí je bílé pozadí. Vybraná volba se uloží pro další spuštění.
+
 Menu **Zobrazit** změní režim aktivního panelu a uloží volbu pro právě otevřenou složku. **Zobrazit → Uložená zobrazení DvouPanelu…** otevírá editor. Pro libovolnou cestu v něm můžete nastavit velikost ikon, seznam, podrobnosti, dlaždice nebo obsah. Seznam v editoru odpovídá sekci `[FolderViews]` v souboru `DvouPanel.ini`. Pohled Průzkumníka Windows se ukládá odděleně. Bez uložené volby DvouPanelu se použije pohled, který poskytne Windows Shell.
 
 Průzkumník Windows si ukládá stav složky pro konkrétní uživatelský účet. Pokud vlastní zobrazení pro složku chybí, použije šablonu typu složky, například Dokumenty nebo Obrázky. Příkaz **Zobrazit → Možnosti Průzkumníka Windows…** otevře systémový dialog. Na kartě **Zobrazení** můžete nastavit výchozí pohled pro složky stejného typu přes **Použít pro složky**. Tuto akci otevřete přímo z okna Průzkumníka se složkou, jejíž pohled chcete použít jako výchozí. [Jak Windows ukládá stav pohledu](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-iexplorerbrowser-setpropertybag) · [Šablony složek ve Windows](https://learn.microsoft.com/en-us/windows/win32/shell/foldertypeid)
@@ -113,6 +117,10 @@ V nabídce **Nastavení** můžete přidat právě zobrazenou složku do oblíbe
 Jazyk rozhraní se přepíná v **Nastavení…** a použije se při příštím spuštění. Automatická volba použije češtinu na českých Windows a angličtinu v ostatních případech.
 
 V části **Vzhled** lze přepnout **Barevný režim** na světlý, tmavý nebo **Podle Windows**. Barva zvýraznění má vlastní volbu. Může se řídit Windows nebo ji můžete vybrat ručně. Automatické volby reagují na změny ve Windows za běhu. Barva zvýrazní rámeček aktivního panelu a text jeho cesty. Neaktivní cesta má běžnou barvu písma. V kontrastním režimu mají přednost systémové barvy.
+
+Ikony v nabídkách i panel nástrojů jsou ve výchozím stavu zapnuté. V části **Vzhled** lze volby **Zobrazovat ikony v nabídkách** a **Zobrazovat panel nástrojů** měnit samostatně. Aktualizace zachová dříve uložené volby.
+
+Tlačítka mají popisky přímo pod ikonami. V dialogu **Přizpůsobit panel nástrojů…** můžete přidávat a odebírat příkazy, přesouvat je nahoru a dolů nebo obnovit výchozí sestavu. Rozložení se uloží po potvrzení nastavení. Příkazy, které se do okna nevejdou, otevřete z tlačítka **Další příkazy**.
 
 V **Nastavení… → Externí nástroje…** lze nezávisle vybrat program pro porovnání souborů a synchronizaci složek. Prázdné pole **Program** použije vestavěný nástroj. Externímu programu se předají úplné cesty z levé a pravé strany. Volitelné argumenty mohou obsahovat obě značky `{left}` a `{right}`. Když značky vynecháte, aplikace připojí obě cesty na konec.
 

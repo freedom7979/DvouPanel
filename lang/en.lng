@@ -291,7 +291,9 @@ Settings file	Settings file
 Settings files (*.ini)	Settings files (*.ini)
 Shorten the long path or keep no more than 100 favorite folders.	Shorten the long path or keep no more than 100 favorite folders.
 Show &hidden items	Show &hidden items
+Show menu icons	Show menu icons
 Show results	Show results
+Show toolbar	Show toolbar
 Showing 	Showing 
 Size (B)	Size (B)
 Small icons	Small icons
@@ -390,3 +392,28 @@ Searching Registry keys…	Searching Registry keys…
 Result limit reached. 	Result limit reached. 
 Matches: 	Matches: 
 , keys checked: 	, keys checked: 
+Toolbar	Toolbar
+S&VG thumbnails…	S&VG thumbnails…
+SVG thumbnails	SVG thumbnails
+No SVG files in this folder.	No SVG files in this folder.
+Loading SVG thumbnails…	Loading SVG thumbnails…
+SVG thumbnails unavailable.	SVG thumbnails unavailable.
+Open a file-system folder to view SVG thumbnails.	Open a file-system folder to view SVG thumbnails.
+Include subfolders	Include subfolders
+Showing the first 512 SVG files.	Showing the first 512 SVG files.
+Some SVG thumbnails could not be displayed.	Some SVG thumbnails could not be displayed.
+Up	Up
+More commands	More commands
+Background	Background
+White	White
+Dark background	Dark
+Checkerboard	Checkerboard
+Customize toolbar…	Customize toolbar…
+Customize toolbar	Customize toolbar
+A&vailable commands	A&vailable commands
+Toolbar &buttons	Toolbar &buttons
+&Add →	&Add →
+← &Remove	← &Remove
+Move &up	Move &up
+Move &down	Move &down
+Restore de&faults	Restore de&faults

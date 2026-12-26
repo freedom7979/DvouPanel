@@ -9,7 +9,7 @@ LANGUAGE 0, 0
 IDI_DVOUPANEL ICON "DvouPanel.ico"
 608 RCDATA "../lang/cs.lng"
 
-IDD_SETTINGS DIALOGEX 0, 0, 330, 316
+IDD_SETTINGS DIALOGEX 0, 0, 330, 352
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "DvouPanel settings"
 FONT 9, "Segoe UI"
@@ -28,15 +28,18 @@ BEGIN
     LTEXT "Settings file", -1, 10, 194, 310, 10
     EDITTEXT IDC_SETTINGS_PATH, 10, 207, 235, 14, ES_READONLY | ES_AUTOHSCROLL
     PUSHBUTTON "Browse…", IDC_BROWSE_SETTINGS, 253, 206, 67, 16
-    GROUPBOX "Appearance", -1, 10, 228, 310, 59
+    GROUPBOX "Appearance", -1, 10, 228, 310, 95
     LTEXT "Color mode", -1, 20, 244, 82, 11
     COMBOBOX IDC_THEME_MODE, 108, 241, 202, 82, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     AUTOCHECKBOX "Use Windows accent color", IDC_SYSTEM_ACCENT, 20, 265, 172, 13
     PUSHBUTTON "Choose color…", IDC_PICK_ACCENT, 198, 263, 70, 16
     LTEXT "", IDC_ACCENT_VALUE, 274, 266, 37, 11
-    PUSHBUTTON "External tools…", IDC_EXTERNAL_TOOLS, 10, 295, 101, 14
-    DEFPUSHBUTTON "OK", IDOK, 208, 295, 53, 14
-    PUSHBUTTON "Cancel", IDCANCEL, 267, 295, 53, 14
+    AUTOCHECKBOX "Show menu icons", IDC_SHOW_MENU_ICONS, 20, 283, 142, 13
+    AUTOCHECKBOX "Show toolbar", IDC_SHOW_TOOLBAR, 167, 283, 143, 13
+    PUSHBUTTON "Customize toolbar…", IDC_CUSTOMIZE_TOOLBAR, 167, 301, 143, 15
+    PUSHBUTTON "External tools…", IDC_EXTERNAL_TOOLS, 10, 331, 101, 14
+    DEFPUSHBUTTON "OK", IDOK, 208, 331, 53, 14
+    PUSHBUTTON "Cancel", IDCANCEL, 267, 331, 53, 14
 END
 
 IDD_EXTERNAL_TOOLS DIALOGEX 0, 0, 372, 179
@@ -133,8 +136,8 @@ END
 
 LANGUAGE 0x09, 0x01
 1 VERSIONINFO
-FILEVERSION 0,9,2,0
-PRODUCTVERSION 0,9,2,0
+FILEVERSION 0,9,5,0
+PRODUCTVERSION 0,9,5,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0
 FILEOS VOS_NT_WINDOWS32
@@ -146,11 +149,11 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "FileDescription", "Dual-pane file manager"
-            VALUE "FileVersion", "0.9.2"
+            VALUE "FileVersion", "0.9.5"
             VALUE "InternalName", "DvouPanel"
             VALUE "OriginalFilename", "DvouPanel.exe"
             VALUE "ProductName", "DvouPanel"
-            VALUE "ProductVersion", "0.9.2"
+            VALUE "ProductVersion", "0.9.5"
         END
     END
     BLOCK "VarFileInfo"

@@ -4,6 +4,8 @@
 #include "ExternalTools.h"
 #include "FolderViews.h"
 #include "History.h"
+#include "SvgGallery.h"
+#include "ToolbarCommands.h"
 
 #include <windows.h>
 
@@ -29,6 +31,10 @@ struct Settings {
     bool restoreSession = true;
     bool showHidden = false;
     bool compactView = true;
+    bool showMenuIcons = true;
+    bool showToolbar = true;
+    SvgBackground svgBackground = SvgBackground::White;
+    std::vector<std::string> toolbarCommands = ToolbarCommands::Defaults();
     std::vector<std::wstring> favorites;
     std::vector<std::wstring> commandHistory;
     std::size_t recentFolderLimit = DefaultRecentFolders;

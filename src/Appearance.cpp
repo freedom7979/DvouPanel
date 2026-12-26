@@ -544,7 +544,7 @@ void ThemeWindow(HWND window) {
 void ThemeControls(HWND parent) {
     if (!parent) return;
     EnumChildWindows(parent, ThemeChild, 0);
-    RedrawWindow(parent, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    RedrawWindow(parent, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 }
 
 HBRUSH ThemeBackgroundBrush() {

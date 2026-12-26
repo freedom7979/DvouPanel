@@ -1,5 +1,7 @@
 #pragma once
 
+#include "CommandIcons.h"
+
 #include <windows.h>
 
 #include <string>
@@ -11,16 +13,17 @@ public:
     ~MenuAppearance();
     MenuAppearance(const MenuAppearance&) = delete;
     MenuAppearance& operator=(const MenuAppearance&) = delete;
-    void Apply(HWND owner);
+    void Apply(HWND owner, bool showIcons);
     bool Measure(MEASUREITEMSTRUCT& measure);
     bool Draw(const DRAWITEMSTRUCT& draw);
-    LRESULT Mnemonic(WPARAM key, HMENU menu) const;
+    bool Mnemonic(WPARAM key, HMENU menu, LRESULT& result) const;
 
 private:
     struct Item {
         HMENU menu;
         UINT position, type;
         bool bar, submenu;
+        CommandIcon icon;
         std::wstring caption, shortcut;
     };
 
@@ -35,5 +38,6 @@ private:
     HFONT font_ = nullptr;
     UINT dpi_ = 96;
     bool dark_ = false;
+    bool showIcons_ = false;
     std::vector<Item> items_;
 };

@@ -326,8 +326,8 @@ HRESULT DeleteSelection(HWND owner, IExplorerBrowser* browser, bool permanent) {
         message += L10n(L"\n\nItems: ") + std::to_wstring(count);
     }
     PCWSTR title = permanent ? L10n(L"Permanent deletion") : L10n(L"Delete");
-    if (MessageBoxW(owner, message.c_str(), title,
-                    MB_OKCANCEL | MB_DEFBUTTON2 | (permanent ? MB_ICONWARNING : MB_ICONQUESTION)) != IDOK)
+    const UINT confirmationFlags = permanent ? (MB_ICONWARNING | MB_DEFBUTTON1) : (MB_ICONQUESTION | MB_DEFBUTTON2);
+    if (MessageBoxW(owner, message.c_str(), title, MB_OKCANCEL | confirmationFlags) != IDOK)
         return HRESULT_FROM_WIN32(ERROR_CANCELLED);
 
     IFileOperation* rawOperation = nullptr;

@@ -1,4 +1,4 @@
-# DvouPanel 0.9.2
+# DvouPanel 0.9.5
 
 [Český návod](README-cz.md)
 
@@ -6,7 +6,7 @@ DvouPanel is a dual-pane file manager for Windows 10 version 1703 or later and W
 
 ## Installing and running
 
-- **Install for this user.** Run `DvouPanel-Setup-0.9.2.exe`. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
+- **Install for this user.** Run `DvouPanel-Setup-0.9.5.exe`. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
 - **Run without installing.** Extract the portable archive into a writable folder and run `DvouPanel.exe`. Keep `lang`, `README-en.md`, and `README-cz.md` alongside it for localization and F1 help.
 
 ## Locations and tabs
@@ -58,7 +58,7 @@ Choose **Registry** in **Locations…** in either pane. Open one of the Windows 
 | F5 / F6 | Copy or move the selected items to the other pane. |
 | F7 | Create a folder. The dialog suggests the selected item's name and drops the extension for a file. |
 | Del / F8 | Confirm moving the selected items to the Recycle Bin. |
-| Shift+Del | Confirm permanently deleting the selected items. |
+| Shift+Del | Ask for confirmation before permanently deleting the selected items. **OK** has focus. |
 | Alt+Enter | Show Windows properties for the selection. |
 | Alt+F4 | Exit DvouPanel. |
 | Right-click a file or folder | Open the Windows context menu. |
@@ -99,6 +99,10 @@ Open **Tools → Find…** and search for a full or partial filename or for text
 
 **View → Quick name filter** (**Ctrl+S**) narrows the item list in the current folder. Enter part of a name or a wildcard such as `*.txt`. Enter returns focus to the list and Esc clears the filter. Each tab has its own filter, which clears when you navigate to another folder.
 
+**View → SVG thumbnails…** opens a gallery for the active folder and displays up to 512 SVG files. Enable **Include subfolders** to scan subfolders. The gallery loads in the background and **F5** refreshes it. Double-click a thumbnail or use **Go to file** to select its file in the originating pane. The built-in renderer may omit embedded text and some advanced SVG elements. For SVG thumbnails directly in the Explorer file view, Windows can use an installed thumbnail extension. [Microsoft PowerToys File Explorer add-ons](https://learn.microsoft.com/en-us/windows/powertoys/file-explorer)
+
+Use **Background** in the gallery to choose a white, dark, or checkerboard background for the thumbnails. White is the default. DvouPanel remembers your choice after restart.
+
 **Saved DvouPanel views…** opens the editor for folder views stored in the `[FolderViews]` section of your settings file. You can add, change, or remove a rule by folder path. File Explorer stores its per-user views separately and uses folder templates such as Documents or Pictures when there is no saved view. When DvouPanel has no saved rule for a folder, it uses the view supplied by the Windows Shell. **Windows File Explorer Options…** opens the system settings. In File Explorer, use **View → Apply to Folders** in that dialog to update the default for folders of the current type. [Windows view state](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-iexplorerbrowser-setpropertybag) · [Folder types](https://learn.microsoft.com/en-us/windows/win32/shell/foldertypeid)
 
 ## Settings and languages
@@ -108,6 +112,10 @@ Use **Settings → Add current folder to favorites** to add the active folder to
 Session restore remembers open tabs, their order, the active tab and pane, and the window placement. A fresh window starts at 1366 × 768 pixels at 100% display scaling. The controls and starting window size follow Windows display scaling, and the window fits the available work area.
 
 In **Appearance**, choose **Follow Windows**, **Light**, or **Dark** for the color mode. You can follow the Windows accent color or pick your own independently. Automatic choices respond to Windows changes while the application is open. The accent marks the active pane's frame and path text. The other path uses the normal text color. High contrast uses the Windows contrast palette.
+
+Menu icons and the toolbar are on by default. Change **Show menu icons** or **Show toolbar** independently in **Appearance**. An upgrade keeps any choices already saved.
+
+Toolbar commands have captions below their icons. Use **Customize toolbar…** to add, remove, reorder, or restore the default buttons. Confirm the settings dialog to save the layout. Use **More commands** to reach buttons that do not fit in the window.
 
 In **Settings… → External tools…**, choose separate programs for file comparison and folder synchronization. Leave **Program** blank to use the built-in tool. DvouPanel passes the two full paths in left-to-right order. Optional arguments can include both `{left}` and `{right}`. If you omit the placeholders, DvouPanel appends both paths to the arguments.
 
