@@ -1,10 +1,14 @@
 #include "Registry.h"
 
+#include <objbase.h>
+
 #include <algorithm>
 #include <cstring>
 #include <iterator>
 #include <limits>
 #include <memory>
+#include <new>
+#include <utility>
 
 namespace Registry {
 namespace {
@@ -119,12 +123,13 @@ bool Cancelled(const std::atomic<bool>* cancel) {
     return cancel && cancel->load(std::memory_order_relaxed);
 }
 
-LSTATUS ReadRawValue(HKEY key, PCWSTR name, DWORD& type, std::vector<BYTE>& bytes) {
+LSTATUS ReadRawValue(HKEY key, PCWSTR name, DWORD& type, std::vector<BYTE>& bytes,
+                     DWORD limit = maxValueBytes) {
     for (int attempt = 0; attempt < 3; ++attempt) {
         DWORD length = 0;
         auto status = RegQueryValueExW(key, name, nullptr, &type, nullptr, &length);
         if (status != ERROR_SUCCESS) return status;
-        if (length > maxValueBytes) return ERROR_FILE_TOO_LARGE;
+        if (length > limit) return ERROR_FILE_TOO_LARGE;
         bytes.resize(std::max<DWORD>(length, 1));
         status = RegQueryValueExW(key, name, nullptr, &type, bytes.data(), &length);
         if (status == ERROR_MORE_DATA) continue;
@@ -384,6 +389,162 @@ LSTATUS RemoveSubtree(HKEY parent, PCWSTR name, bool remove, unsigned depth) {
     }
     return remove ? RegDeleteKeyW(parent, name) : ERROR_SUCCESS;
 }
+
+std::wstring ExportFilePath(const std::wstring& path) {
+    if (path.size() < MAX_PATH || path.rfind(L"\\\\?\\", 0) == 0) return path;
+    if (path.rfind(L"\\\\", 0) == 0) return L"\\\\?\\UNC\\" + path.substr(2);
+    return L"\\\\?\\" + path;
+}
+
+class ExportWriter {
+public:
+    explicit ExportWriter(std::wstring path) : path_(std::move(path)) {
+        buffer_.reserve(bufferSize);
+        file_ = CreateFileW(path_.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (file_ == INVALID_HANDLE_VALUE) status_ = GetLastError();
+        else ownsPath_ = true;
+    }
+
+    ~ExportWriter() {
+        if (file_ != INVALID_HANDLE_VALUE) CloseHandle(file_);
+        if (ownsPath_) DeleteFileW(path_.c_str());
+    }
+
+    ExportWriter(const ExportWriter&) = delete;
+    ExportWriter& operator=(const ExportWriter&) = delete;
+
+    LSTATUS Status() const { return status_; }
+
+    void Text(std::wstring_view text) {
+        if (status_ != ERROR_SUCCESS) return;
+        buffer_ += text;
+        if (buffer_.size() >= bufferSize) Flush();
+    }
+
+    LSTATUS Commit(const std::wstring& destination) {
+        Flush();
+        if (status_ == ERROR_SUCCESS && !FlushFileBuffers(file_)) status_ = GetLastError();
+        if (file_ != INVALID_HANDLE_VALUE) CloseHandle(file_);
+        file_ = INVALID_HANDLE_VALUE;
+        if (status_ != ERROR_SUCCESS) return status_;
+        if (!MoveFileExW(path_.c_str(), destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            return GetLastError();
+        ownsPath_ = false;
+        return ERROR_SUCCESS;
+    }
+
+private:
+    void Flush() {
+        if (status_ != ERROR_SUCCESS || buffer_.empty()) return;
+        DWORD written = 0;
+        const auto requested = static_cast<DWORD>(buffer_.size() * sizeof(wchar_t));
+        if (!WriteFile(file_, buffer_.data(), requested, &written, nullptr)) status_ = GetLastError();
+        else if (written != requested) status_ = ERROR_WRITE_FAULT;
+        buffer_.clear();
+    }
+
+    static constexpr size_t bufferSize = 32768;
+    std::wstring path_;
+    std::wstring buffer_;
+    HANDLE file_ = INVALID_HANDLE_VALUE;
+    LSTATUS status_ = ERROR_SUCCESS;
+    bool ownsPath_ = false;
+};
+
+void QuoteExportText(ExportWriter& writer, std::wstring_view text) {
+    writer.Text(L"\"");
+    while (!text.empty()) {
+        const auto special = text.find_first_of(L"\\\"");
+        writer.Text(text.substr(0, special));
+        if (special == text.npos) break;
+        writer.Text(text[special] == L'\\' ? L"\\\\" : L"\\\"");
+        text.remove_prefix(special + 1);
+    }
+    writer.Text(L"\"");
+}
+
+void ExportBytes(ExportWriter& writer, DWORD type, const std::vector<BYTE>& data) {
+    if (type == REG_BINARY) writer.Text(L"hex:");
+    else {
+        auto digits = HexNumber(type, sizeof(type) * 2);
+        const auto first = digits.find_first_not_of(L'0', 2);
+        writer.Text(L"hex(");
+        writer.Text(first == digits.npos ? L"0" : std::wstring_view(digits).substr(first));
+        writer.Text(L"):");
+    }
+    for (size_t i = 0; i < data.size() && writer.Status() == ERROR_SUCCESS; ++i) {
+        if (i) writer.Text(i % 24 ? L"," : L",\\\r\n  ");
+        const wchar_t byte[]{hexDigits[data[i] >> 4], hexDigits[data[i] & 0xF]};
+        writer.Text(std::wstring_view(byte, std::size(byte)));
+    }
+}
+
+LSTATUS ExportValue(ExportWriter& writer, std::wstring_view name, DWORD type, const std::vector<BYTE>& data) {
+    if (name.find_first_of(L"\r\n") != name.npos) return ERROR_INVALID_NAME;
+    if (name.empty()) writer.Text(L"@");
+    else QuoteExportText(writer, name);
+    writer.Text(L"=");
+    if (type == REG_DWORD && data.size() == sizeof(DWORD)) {
+        writer.Text(L"dword:");
+        const auto number = FormatNumber<DWORD>(data, false);
+        writer.Text(std::wstring_view(number).substr(2));
+    } else if (type == REG_SZ && !data.empty() && data.size() % sizeof(wchar_t) == 0) {
+        const auto text = WideValue(data);
+        const auto plain = std::wstring_view(text).substr(0, text.size() - 1);
+        if (text.back() == L'\0' && plain.find(L'\0') == plain.npos && plain.find_first_of(L"\r\n") == plain.npos)
+            QuoteExportText(writer, plain);
+        else ExportBytes(writer, type, data);
+    } else ExportBytes(writer, type, data);
+    writer.Text(L"\r\n");
+    return writer.Status();
+}
+
+LSTATUS ExportHeading(ExportWriter& writer, std::wstring_view path) {
+    if (path.find_first_of(L"\r\n") != path.npos) return ERROR_INVALID_NAME;
+    writer.Text(L"[");
+    writer.Text(path);
+    writer.Text(L"]\r\n");
+    return writer.Status();
+}
+
+LSTATUS ExportValues(ExportWriter& writer, HKEY key) {
+    std::vector<wchar_t> name(maxValueName + 1);
+    std::vector<BYTE> bytes;
+    for (DWORD row = 0; ; ++row) {
+        DWORD nameLength = static_cast<DWORD>(name.size());
+        auto status = RegEnumValueW(key, row, name.data(), &nameLength, nullptr, nullptr, nullptr, nullptr);
+        if (status == ERROR_NO_MORE_ITEMS) return ERROR_SUCCESS;
+        if (status != ERROR_SUCCESS) return status;
+        DWORD type = REG_NONE;
+        status = ReadRawValue(key, name.data(), type, bytes, MAXDWORD);
+        if (status != ERROR_SUCCESS) return status;
+        status = ExportValue(writer, std::wstring_view(name.data(), nameLength), type, bytes);
+        if (status != ERROR_SUCCESS) return status;
+    }
+}
+
+LSTATUS ExportBranch(ExportWriter& writer, HKEY key, const std::wstring& path, unsigned depth) {
+    if (depth > 512) return ERROR_INVALID_NAME;
+    auto status = ExportHeading(writer, path);
+    if (status != ERROR_SUCCESS) return status;
+    status = ExportValues(writer, key);
+    if (status != ERROR_SUCCESS) return status;
+    writer.Text(L"\r\n");
+    if (writer.Status() != ERROR_SUCCESS) return writer.Status();
+
+    std::vector<std::wstring> children;
+    status = EnumerateKeys(key, children, nullptr);
+    if (status != ERROR_SUCCESS) return status;
+    for (const auto& child : children) {
+        Key next;
+        // A .reg file cannot recreate a registry link. Never follow one outside the selected branch.
+        status = OpenChecked(key, child.c_str(), KEY_ENUMERATE_SUB_KEYS, next);
+        if (status != ERROR_SUCCESS) return status;
+        status = ExportBranch(writer, next.get(), path + L'\\' + child, depth + 1);
+        if (status != ERROR_SUCCESS) return status;
+    }
+    return ERROR_SUCCESS;
+}
 }
 
 bool IsPath(std::wstring_view path) {
@@ -604,5 +765,47 @@ HRESULT DeleteValue(std::wstring_view path, std::wstring_view name) {
     const std::wstring value(name);
     const auto status = RegDeleteValueW(key.get(), value.c_str());
     return HRESULT_FROM_WIN32(status);
+}
+
+HRESULT Export(std::wstring_view path, std::optional<std::wstring_view> value, const std::wstring& filePath) {
+    try {
+        if (filePath.empty() || (value && !ValidValueName(*value))) return E_INVALIDARG;
+        const auto normalized = Normalize(path);
+        const auto location = Locate(normalized);
+        if (!location.hive) return HRESULT_FROM_WIN32(ERROR_INVALID_NAME);
+
+        Key key;
+        const std::wstring subkey(location.subkey);
+        const REGSAM access = value ? KEY_QUERY_VALUE : KEY_QUERY_VALUE | KEY_ENUMERATE_SUB_KEYS;
+        auto status = OpenRaw(location.hive->handle, subkey.c_str(), 0, access, key);
+        if (status != ERROR_SUCCESS) return HRESULT_FROM_WIN32(status);
+
+        GUID id{};
+        const HRESULT generated = CoCreateGuid(&id);
+        if (FAILED(generated)) return generated;
+        wchar_t suffix[40]{};
+        StringFromGUID2(id, suffix, ARRAYSIZE(suffix));
+        const auto temporary = filePath.substr(0, filePath.find_last_of(L"\\/") + 1) +
+                               L"~DvouPanel-" + suffix + L".tmp";
+        ExportWriter writer(ExportFilePath(temporary));
+        if (writer.Status() != ERROR_SUCCESS) return HRESULT_FROM_WIN32(writer.Status());
+        writer.Text(L"\uFEFFWindows Registry Editor Version 5.00\r\n\r\n");
+
+        const auto keyPath = normalized.substr(rootPrefix.size() + 1);
+        if (value) {
+            const std::wstring name(*value);
+            DWORD type = REG_NONE;
+            std::vector<BYTE> data;
+            status = ReadRawValue(key.get(), name.c_str(), type, data, MAXDWORD);
+            if (status == ERROR_SUCCESS) status = ExportHeading(writer, keyPath);
+            if (status == ERROR_SUCCESS) status = ExportValue(writer, name, type, data);
+            writer.Text(L"\r\n");
+        } else status = ExportBranch(writer, key.get(), keyPath, 0);
+        if (status != ERROR_SUCCESS) return HRESULT_FROM_WIN32(status);
+        status = writer.Commit(ExportFilePath(filePath));
+        return HRESULT_FROM_WIN32(status);
+    } catch (const std::bad_alloc&) {
+        return E_OUTOFMEMORY;
+    }
 }
 }

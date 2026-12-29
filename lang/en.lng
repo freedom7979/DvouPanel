@@ -417,3 +417,24 @@ Toolbar &buttons	Toolbar &buttons
 Move &up	Move &up
 Move &down	Move &down
 Restore de&faults	Restore de&faults
+Show toolbar captions	Show toolbar captions
+F3 and comparison font	F3 and comparison font
+Choose font…	Choose font…
+Default	Default
+&Export registry selection…	&Export registry selection…
+Export registry selection	Export registry selection
+Registry files (*.reg)	Registry files (*.reg)
+Registry export	Registry export
+Could not export the registry selection.	Could not export the registry selection.
+Transfer &queue…	Transfer &queue…
+Transfer queue	Transfer queue
+Status	Status
+Operation	Operation
+Source	Source
+Destination	Destination
+In progress	In progress
+Waiting	Waiting
+Remove from queue	Remove from queue
+No transfers in the queue.	No transfers in the queue.
+Cancel active transfers in the Windows progress window.	Cancel active transfers in the Windows progress window.
+Could not open the transfer queue.	Could not open the transfer queue.

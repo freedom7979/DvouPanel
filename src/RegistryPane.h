@@ -28,12 +28,14 @@ public:
     bool CanRename() const;
     bool CanDelete() const;
     bool CanEdit() const;
+    bool CanExport() const;
 
     bool NewKey(HWND owner);
     bool RenameKey(HWND owner);
     bool DeleteItem(HWND owner);
     bool NewValue(HWND owner);
     bool EditValue(HWND owner);
+    HRESULT ExportSelection(HWND owner) const;
 
 private:
     const Registry::Entry* Selected() const;

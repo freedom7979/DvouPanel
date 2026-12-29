@@ -5,6 +5,7 @@
 #include "Localize.h"
 
 #include <commctrl.h>
+#include <commdlg.h>
 #include <shlwapi.h>
 
 #include <algorithm>
@@ -14,6 +15,38 @@
 #include <utility>
 
 namespace {
+
+HRESULT PickExportFile(HWND owner, std::wstring name, std::wstring& path) {
+    constexpr std::wstring_view invalid = L"<>:\"/\\|?*";
+    for (auto& character : name) {
+        if (character < L' ' || invalid.find(character) != invalid.npos) character = L'_';
+    }
+    if (name.size() > 200) name.resize(200);
+    while (!name.empty() && (name.back() == L' ' || name.back() == L'.')) name.pop_back();
+    if (name.empty()) name = L10n(L"Registry export");
+    if (name.size() < 4 || _wcsicmp(name.c_str() + name.size() - 4, L".reg") != 0) name += L".reg";
+
+    wchar_t file[32768]{};
+    std::copy(name.begin(), name.end(), file);
+    std::wstring filter;
+    for (const auto* part : {L10n(L"Registry files (*.reg)"), L"*.reg", L10n(L"All files (*.*)"), L"*.*"}) {
+        filter += part;
+        filter.push_back(L'\0');
+    }
+    OPENFILENAMEW picker{};
+    picker.lStructSize = sizeof(picker);
+    picker.hwndOwner = owner;
+    picker.lpstrFilter = filter.c_str();
+    picker.lpstrFile = file;
+    picker.nMaxFile = ARRAYSIZE(file);
+    picker.lpstrDefExt = L"reg";
+    picker.lpstrTitle = L10n(L"Export registry selection");
+    picker.Flags = OFN_EXPLORER | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT;
+    if (!GetSaveFileNameW(&picker))
+        return CommDlgExtendedError() ? HRESULT_FROM_WIN32(ERROR_OPEN_FAILED) : S_FALSE;
+    path = file;
+    return S_OK;
+}
 
 constexpr int keyNameField = 101;
 constexpr int valueTypeField = 102;
@@ -327,6 +360,21 @@ bool RegistryPane::Select(const std::wstring& name, bool key) {
 }
 
 bool RegistryPane::HasSelection() const { return Selected() != nullptr; }
+bool RegistryPane::CanExport() const { return HasSelection(); }
+
+HRESULT RegistryPane::ExportSelection(HWND owner) const {
+    const auto* entry = Selected();
+    if (!entry) return S_FALSE;
+    const auto source = entry->key ? Registry::Child(path_, entry->name) : path_;
+    const std::wstring name = entry->name;
+    const std::optional<std::wstring_view> value = entry->key ? std::nullopt :
+        std::optional<std::wstring_view>(name);
+    if (source.empty()) return HRESULT_FROM_WIN32(ERROR_INVALID_NAME);
+
+    std::wstring destination;
+    const HRESULT selected = PickExportFile(owner, name.empty() ? Registry::Label(source) : name, destination);
+    return selected == S_OK ? Registry::Export(source, value, destination) : selected;
+}
 bool RegistryPane::CanCreate() const { return !path_.empty() && path_ != Registry::Root; }
 
 bool RegistryPane::CanRename() const {

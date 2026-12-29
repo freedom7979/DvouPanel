@@ -336,35 +336,6 @@ void PathBar::Paint(HDC dc) const {
     if (pen) DeleteObject(pen);
 }
 
-void PathBar::PaintRecentButton(const DRAWITEMSTRUCT& draw) const {
-    const auto& palette = CurrentTheme();
-    const auto state = SaveDC(draw.hDC);
-    if (!state) return;
-    const bool disabled = (draw.itemState & ODS_DISABLED) != 0;
-    const bool pressed = (draw.itemState & ODS_SELECTED) != 0;
-    const auto brush = static_cast<HBRUSH>(GetStockObject(DC_BRUSH));
-    SetDCBrushColor(draw.hDC, pressed ? palette.selection : palette.surface);
-    FillRect(draw.hDC, &draw.rcItem, brush);
-    SetDCBrushColor(draw.hDC, palette.border);
-    FrameRect(draw.hDC, &draw.rcItem, brush);
-
-    if (draw.rcItem.right - draw.rcItem.left >= Px(10)) {
-        const int x = (draw.rcItem.left + draw.rcItem.right) / 2;
-        const int y = (draw.rcItem.top + draw.rcItem.bottom) / 2;
-        const POINT triangle[] = {{x - Px(4), y - Px(2)}, {x + Px(4), y - Px(2)}, {x, y + Px(3)}};
-        SetDCBrushColor(draw.hDC, disabled ? palette.muted : pressed ? palette.onSelection : palette.text);
-        SelectObject(draw.hDC, brush);
-        SelectObject(draw.hDC, GetStockObject(NULL_PEN));
-        Polygon(draw.hDC, triangle, ARRAYSIZE(triangle));
-    }
-    if ((draw.itemState & (ODS_FOCUS | ODS_NOFOCUSRECT)) == ODS_FOCUS) {
-        RECT focus = draw.rcItem;
-        InflateRect(&focus, -Px(2), -Px(2));
-        DrawFocusRect(draw.hDC, &focus);
-    }
-    RestoreDC(draw.hDC, state);
-}
-
 int PathBar::HitTest(POINT point) const {
     const auto found = std::find_if(boxes_.begin(), boxes_.end(),
                                     [point](const Box& box) { return PtInRect(&box.area, point); });
@@ -430,7 +401,7 @@ LRESULT CALLBACK PathBar::RecentHostProcedure(HWND window, UINT msg, WPARAM w, L
     if (msg == WM_DRAWITEM && l) {
         const auto& draw = *reinterpret_cast<const DRAWITEMSTRUCT*>(l);
         if (draw.hwndItem == self.recent_) {
-            self.PaintRecentButton(draw);
+            DrawPaneButton(draw, self.dpi_, PaneButtonGlyph::DownArrow);
             return TRUE;
         }
     }

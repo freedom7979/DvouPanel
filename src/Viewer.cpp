@@ -1,6 +1,7 @@
 #include "Viewer.h"
 #include "DialogAppearance.h"
 #include "DialogDpi.h"
+#include "EditorFont.h"
 #include "Localize.h"
 #include "Markdown.h"
 
@@ -124,6 +125,7 @@ struct Viewer {
     bool searchOpen = false;
     bool markdown = false, rendered = false;
     HRESULT error = S_OK;
+    EditorFont contentFont;
     std::wstring title, contents, initialSearch;
     std::string renderedText;
 
@@ -207,7 +209,7 @@ struct Viewer {
         WPARAM flags = SF_TEXT | SF_UNICODE;
         try {
             if (markdown) {
-                if (!render) sourceRtf = Markdown::RenderSource(contents, MarkdownColors());
+                if (!render) sourceRtf = Markdown::RenderSource(contents, MarkdownColors(), contentFont);
                 bytes = render ? renderedText : sourceRtf;
                 flags = SF_RTF;
             } else {
@@ -294,12 +296,7 @@ struct Viewer {
         SendMessageW(query, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L10n(L"Search text")));
         if (!markdown) {
             SendMessageW(text, EM_SETTEXTMODE, TM_PLAINTEXT, 0);
-            CHARFORMATW format{};
-            format.cbSize = sizeof(format);
-            format.dwMask = CFM_FACE | CFM_SIZE;
-            format.yHeight = 200; // 10 points in Rich Edit's DPI-independent units.
-            lstrcpynW(format.szFaceName, L"Consolas", LF_FACESIZE);
-            SendMessageW(text, EM_SETCHARFORMAT, SCF_DEFAULT, reinterpret_cast<LPARAM>(&format));
+            EditorFonts::ApplyPlainText(text, contentFont);
         }
         SendMessageW(text, EM_EXLIMITTEXT, 0, maximumFileSize);
         SendMessageW(text, EM_SETUNDOLIMIT, 0, 0);
@@ -398,13 +395,14 @@ HRESULT ShowTextViewer(HWND owner, const std::wstring& filepath, const std::wstr
     try {
         Viewer viewer;
         viewer.owner = owner;
+        viewer.contentFont = CurrentEditorFontPreference();
         viewer.initialSearch = initialSearch;
         const auto separator = filepath.find_last_of(L"\\/");
         viewer.title = filepath.substr(separator == filepath.npos ? 0 : separator + 1) + L10n(L" – View");
         const HRESULT result = LoadViewerText(filepath, viewer.contents);
         if (FAILED(result)) return result;
         viewer.markdown = IsMarkdown(filepath);
-        if (viewer.markdown) viewer.renderedText = Markdown::Render(viewer.contents, MarkdownColors());
+        if (viewer.markdown) viewer.renderedText = Markdown::Render(viewer.contents, MarkdownColors(), viewer.contentFont);
 
         HMODULE richEdit = LoadLibraryExW(L"Msftedit.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!richEdit) return WindowsError();

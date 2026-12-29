@@ -4,6 +4,7 @@
 [Setup]
 AppId={{170E4D7B-CF94-4950-A939-A7E096944F40}
 AppName=DvouPanel
+AppPublisher=Pavel Svoboda
 AppVersion={#AppVersion}
 VersionInfoVersion={#GetVersionNumbersString(AppBinary)}
 DefaultDirName={localappdata}\Programs\DvouPanel

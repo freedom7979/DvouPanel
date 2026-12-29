@@ -1,11 +1,11 @@
-# DvouPanel 0.9.5
+# DvouPanel 0.9.7
 
-DvouPanel je dvoupanelový správce souborů pro Windows 10 od verze 1703 a Windows 11 (x64). Oba panely používají systémový seznam souborů a mají vlastní záložky. Při prvním spuštění se vlevo otevřou Dokumenty a vpravo Stažené soubory. Aktivní panel má zvýrazněný rámeček.
+DvouPanel je dvoupanelový správce souborů pro Windows 10 od verze 1703 a Windows 11 na x64. Pro Windows na ARM je k dispozici experimentální nativní sestavení ARM64. Oba panely používají systémový seznam souborů a mají vlastní záložky. Při prvním spuštění se vlevo otevřou Dokumenty a vpravo Stažené soubory. Aktivní panel má zvýrazněný rámeček.
 
 ## Instalace a spuštění
 
-- **Instalace pro aktuálního uživatele.** Spusťte `DvouPanel-Setup-0.9.5.exe`. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
-- **Přenosná verze.** Rozbalte archiv do složky s právem zápisu a spusťte `DvouPanel.exe`. Vedle programu ponechte složku `lang` a soubory `README-cz.md` a `README-en.md` pro překlady a nápovědu pod F1.
+- **Instalace pro aktuálního uživatele.** Z vydání si stáhněte a spusťte `DvouPanel-Setup-0.9.7.exe` pro x64 nebo `DvouPanel-Setup-0.9.7-arm64.exe` pro ARM64. Spuštění na Windows ARM64 zatím nebylo ověřeno. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
+- **Přenosná verze.** Rozbalte `DvouPanel-0.9.7.zip` (x64) nebo `DvouPanel-0.9.7-arm64.zip` do složky s právem zápisu a spusťte `DvouPanel.exe`. Vedle programu ponechte složku `lang` a soubory `README-cz.md` a `README-en.md` pro překlady a nápovědu pod F1.
 
 ## Umístění a záložky
 
@@ -31,12 +31,15 @@ V nabídce **Umístění…** v kterémkoli panelu vyberte **Registry**. Otevře
 - **Alt+F7** v registru otevře hledání od aktuálního klíče. Lze hledat v názvech klíčů, názvech hodnot i datech hodnot v podklíčích. Vybraný výsledek otevřete tlačítkem **Přejít na klíč**. **Nástroje → Hledat v registru…** je dostupné i ze seznamu souborů. Hledání v datech čte hodnoty do velikosti 1 MiB.
 - **Soubor → Nový klíč registru…** (**F7**) vytvoří podklíč. **F2** přejmenuje vybraný klíč, **Shift+F4** přidá hodnotu a **F4** upraví hodnotu podporovaného typu.
 - **Del** nebo **F8** po potvrzení trvale odstraní vybranou položku. Při odstranění klíče se smažou i jeho podklíče a hodnoty. Aplikace pracuje s vašimi oprávněními ve Windows a hlavní větve chrání před přejmenováním a odstraněním.
+- **Soubor → Exportovat výběr registru…** uloží do `.reg` vybraný klíč s jeho hodnotami a podklíči nebo pouze vybranou hodnotu.
 
 ## Práce se soubory
 
 1. V jednom panelu otevřete cílovou složku.
 2. Ve druhém panelu vyberte soubor nebo více položek pomocí Ctrl nebo Shift.
-3. Stiskněte **F5** pro kopírování nebo **F6** pro přesun. Dialog ukáže zdrojovou a cílovou složku a počet vybraných položek. Klávesou Enter potvrdíte předvolené **OK**. **Storno** operaci zruší. Při kolizi názvů zobrazí možnosti systém Windows.
+3. Stiskněte **F5** pro kopírování nebo **F6** pro přesun. Dialog ukáže zdrojovou a cílovou složku a počet vybraných položek. Klávesou Enter potvrdíte předvolené **OK** a přidáte přenos do fronty. **Storno** operaci zruší. Při kolizi názvů zobrazí možnosti systém Windows.
+
+Přenosy probíhají na pozadí v pořadí zadání. To platí i pro rozbalování při kopírování souborů z otevřeného ZIPu. V obou panelech můžete dál pracovat a zadávat další přenosy. Pokud už přenos probíhá nebo čeká, po přidání dalšího se fronta otevře a fokus zůstane v panelu. Frontu lze otevřít také ručně přes **Nástroje → Fronta přenosů…**. Ukáže probíhající i čekající operace a umožní čekající položky odebrat. Aktivní přenos lze zrušit v okně průběhu systému Windows.
 
 | Ovládání | Akce |
 |---|---|
@@ -120,7 +123,9 @@ V části **Vzhled** lze přepnout **Barevný režim** na světlý, tmavý nebo 
 
 Ikony v nabídkách i panel nástrojů jsou ve výchozím stavu zapnuté. V části **Vzhled** lze volby **Zobrazovat ikony v nabídkách** a **Zobrazovat panel nástrojů** měnit samostatně. Aktualizace zachová dříve uložené volby.
 
-Tlačítka mají popisky přímo pod ikonami. V dialogu **Přizpůsobit panel nástrojů…** můžete přidávat a odebírat příkazy, přesouvat je nahoru a dolů nebo obnovit výchozí sestavu. Rozložení se uloží po potvrzení nastavení. Příkazy, které se do okna nevejdou, otevřete z tlačítka **Další příkazy**.
+Tlačítka mají popisky přímo pod ikonami. Po vypnutí volby **Zobrazovat popisky tlačítek** se popisek ukáže při najetí na ikonu. Panel ukazuje stav přepínačů jako **Zobrazovat skryté položky** a **Kompaktní zobrazení**. V dialogu **Přizpůsobit panel nástrojů…** můžete přidávat a odebírat příkazy, přesouvat je nahoru a dolů nebo obnovit výchozí sestavu. Rozložení se uloží po potvrzení nastavení. Příkazy, které se do okna nevejdou, otevřete z tlačítka **Další příkazy**.
+
+Volba **Písmo F3 a porovnání** nastaví společné písmo a velikost pro vestavěný náhled a oba panely porovnání souborů. Tlačítko **Výchozí** obnoví původní nastavení písem.
 
 V **Nastavení… → Externí nástroje…** lze nezávisle vybrat program pro porovnání souborů a synchronizaci složek. Prázdné pole **Program** použije vestavěný nástroj. Externímu programu se předají úplné cesty z levé a pravé strany. Volitelné argumenty mohou obsahovat obě značky `{left}` a `{right}`. Když značky vynecháte, aplikace připojí obě cesty na konec.
 
@@ -144,7 +149,7 @@ Složky aktivních záložek lze určit i při spuštění. První argument pat�
 
 Aplikace vytvoří systémový pohled `IExplorerBrowser`, jakmile uživatel přejde na danou záložku. Windows Shell vykresluje seznam souborů, pracuje s výběrem a poskytuje místní nabídky. Obálka zajišťuje hlavní okno, záložky, navigaci a klávesy pro práci mezi panely. [Popis integrace v Microsoft Learn](https://learn.microsoft.com/en-us/windows/win32/shell/developing-with-windows-explorer)
 
-Příkazy F5 a F6 předávají výběr prostřednictvím `IShellItemArray` systémové službě `IFileOperation`. Windows řeší vlastní přenos i případné konflikty. [Dokumentace souborových operací](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-ifileoperation)
+Příkazy F5 a F6 zachytí identifikátory vybraných položek a cíle a předají přenos ve frontě systémové službě `IFileOperation` na pracovním vlákně. Windows řeší vlastní přenos i případné konflikty. [Dokumentace souborových operací](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-ifileoperation)
 
 ## Sestavení ze zdrojů
 

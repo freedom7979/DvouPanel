@@ -1,6 +1,7 @@
 #include "RegistrySearch.h"
 #include "DialogAppearance.h"
 #include "DialogDpi.h"
+#include "DialogIcon.h"
 #include "Localize.h"
 #include "Registry.h"
 #include "RegistryIcons.h"
@@ -161,6 +162,7 @@ private:
     HWND query_ = nullptr, list_ = nullptr, status_ = nullptr, find_ = nullptr;
     HWND go_ = nullptr, close_ = nullptr;
     HFONT font_ = nullptr;
+    DialogIcon icon_;
     UINT dpi_ = 96;
     std::wstring scope_;
     std::shared_ptr<SearchRun> run_;
@@ -207,6 +209,7 @@ private:
         SetDialogDpiChangeBehavior(dialog, DDC_DISABLE_ALL, DDC_DISABLE_ALL);
         DialogDpi::CenterOnOwner(dialog, owner_, 940, 565);
         dpi_ = GetDpiForWindow(dialog);
+        icon_.Apply(dialog, dpi_);
         SetWindowTextW(dialog, L10n(L"Search Registry"));
         keyLabel_ = Control(WC_STATICW, L10n(L"Registry key"), SS_CENTERIMAGE | SS_NOPREFIX, 0);
         key_ = Control(WC_EDITW, L"", WS_TABSTOP | ES_AUTOHSCROLL, keyId, WS_EX_CLIENTEDGE);
@@ -415,6 +418,7 @@ private:
         case WM_DPICHANGED: {
             const UINT previous = dpi_;
             dpi_ = HIWORD(w);
+            icon_.Apply(dialog_, dpi_);
             if (list_) {
                 SetFont();
                 RegistryIcons::Apply(list_, dpi_);

@@ -562,3 +562,43 @@ HBRUSH ThemeColorControl(HDC dc, HWND control, UINT message, std::optional<COLOR
     return surface ? (brushes.surface ? brushes.surface : GetSysColorBrush(COLOR_WINDOW))
                    : ThemeBackgroundBrush();
 }
+
+void DrawPaneButton(const DRAWITEMSTRUCT& draw, UINT dpi, PaneButtonGlyph glyph) {
+    const auto dc = draw.hDC;
+    const auto state = SaveDC(dc);
+    if (!state) return;
+    const auto px = [dpi](int value) { return MulDiv(value, dpi, USER_DEFAULT_SCREEN_DPI); };
+    const bool disabled = (draw.itemState & ODS_DISABLED) != 0;
+    const bool pressed = (draw.itemState & ODS_SELECTED) != 0;
+    const auto ink = disabled ? palette.muted : pressed ? palette.onSelection : palette.text;
+    const auto brush = static_cast<HBRUSH>(GetStockObject(DC_BRUSH));
+    SetDCBrushColor(dc, pressed ? palette.selection : palette.surface);
+    FillRect(dc, &draw.rcItem, brush);
+    SetDCBrushColor(dc, palette.border);
+    FrameRect(dc, &draw.rcItem, brush);
+
+    if (glyph == PaneButtonGlyph::Caption) {
+        wchar_t label[16]{};
+        GetWindowTextW(draw.hwndItem, label, ARRAYSIZE(label));
+        const auto font = reinterpret_cast<HFONT>(SendMessageW(draw.hwndItem, WM_GETFONT, 0, 0));
+        SelectObject(dc, font ? font : GetStockObject(DEFAULT_GUI_FONT));
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, ink);
+        RECT area = draw.rcItem;
+        DrawTextW(dc, label, -1, &area, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    } else if (draw.rcItem.right - draw.rcItem.left >= px(10)) {
+        const int x = (draw.rcItem.left + draw.rcItem.right) / 2;
+        const int y = (draw.rcItem.top + draw.rcItem.bottom) / 2;
+        const POINT triangle[] = {{x - px(4), y - px(2)}, {x + px(4), y - px(2)}, {x, y + px(3)}};
+        SetDCBrushColor(dc, ink);
+        SelectObject(dc, brush);
+        SelectObject(dc, GetStockObject(NULL_PEN));
+        Polygon(dc, triangle, ARRAYSIZE(triangle));
+    }
+    if ((draw.itemState & (ODS_FOCUS | ODS_NOFOCUSRECT)) == ODS_FOCUS) {
+        RECT focus = draw.rcItem;
+        InflateRect(&focus, -px(2), -px(2));
+        DrawFocusRect(dc, &focus);
+    }
+    RestoreDC(dc, state);
+}

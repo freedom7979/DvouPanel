@@ -56,7 +56,6 @@ private:
     void BuildSegments();
     void Relayout();
     void Paint(HDC dc) const;
-    void PaintRecentButton(const DRAWITEMSTRUCT& draw) const;
     int Px(int units) const { return MulDiv(units, dpi_, USER_DEFAULT_SCREEN_DPI); }
     int HitTest(POINT point) const;
     void CancelClick();

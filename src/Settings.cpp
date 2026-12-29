@@ -345,12 +345,20 @@ Settings LoadSettings() {
             else if (IsKey(key, L"CompactView")) settings.compactView = value == L"1";
             else if (IsKey(key, L"ShowMenuIcons")) settings.showMenuIcons = value == L"1";
             else if (IsKey(key, L"ShowToolbar")) settings.showToolbar = value == L"1";
+            else if (IsKey(key, L"ShowToolbarCaptions")) settings.showToolbarCaptions = value != L"0";
             else if (IsKey(key, L"ToolbarCommands")) settings.toolbarCommands = ReadToolbarCommands(value);
             else if (IsKey(key, L"SvgBackground")) settings.svgBackground = ReadSvgBackground(value);
             else if (IsKey(key, L"RecentFolderLimit"))
                 settings.recentFolderLimit = ParseRecentFolderLimit(value).value_or(DefaultRecentFolders);
             else if (IsKey(key, L"ActivePane")) settings.activePane = IsKey(value, L"Right") ? 1 : 0;
             else if (IsKey(key, L"Editor") && ValidPath(value)) settings.editor = value;
+            else if (IsKey(key, L"EditorFontFace") && value.size() < LF_FACESIZE &&
+                     (value.empty() || ValidPath(value))) settings.editorFont.face = value;
+            else if (IsKey(key, L"EditorFontPoints")) {
+                const auto points = ReadNumber(value);
+                if (points && (*points == 0 || (*points >= MinimumEditorFontPoints && *points <= MaximumEditorFontPoints)))
+                    settings.editorFont.points = static_cast<int>(*points);
+            }
             else if (IsKey(key, L"FileCompareProgram") && ValidPath(value)) settings.fileComparison.program = value;
             else if (IsKey(key, L"FileCompareArguments") && ValidPath(writtenValue))
                 settings.fileComparison.arguments = writtenValue;
@@ -411,12 +419,18 @@ HRESULT SaveSettingsTo(const Settings& settings, const std::wstring& path) {
     AppendEntry(text, L"CompactView", settings.compactView ? L"1" : L"0");
     AppendEntry(text, L"ShowMenuIcons", settings.showMenuIcons ? L"1" : L"0");
     AppendEntry(text, L"ShowToolbar", settings.showToolbar ? L"1" : L"0");
+    AppendEntry(text, L"ShowToolbarCaptions", settings.showToolbarCaptions ? L"1" : L"0");
     AppendEntry(text, L"ToolbarCommands", WriteToolbarCommands(settings.toolbarCommands));
     AppendEntry(text, L"SvgBackground", SvgBackgroundName(settings.svgBackground));
     const auto recentFolderLimit = (std::min)(settings.recentFolderLimit, MaximumRecentFolders);
     AppendEntry(text, L"RecentFolderLimit", std::to_wstring(recentFolderLimit));
     AppendEntry(text, L"ActivePane", settings.activePane == 1 ? L"Right" : L"Left");
     AppendEntry(text, L"Editor", ValidPath(settings.editor) ? settings.editor : L"notepad.exe");
+    const auto& editorFont = settings.editorFont;
+    AppendEntry(text, L"EditorFontFace", editorFont.face.size() < LF_FACESIZE && ValidPath(editorFont.face)
+        ? editorFont.face : L"");
+    AppendEntry(text, L"EditorFontPoints", std::to_wstring(
+        editorFont.points >= MinimumEditorFontPoints && editorFont.points <= MaximumEditorFontPoints ? editorFont.points : 0));
     AppendEntry(text, L"FileCompareProgram", ValidPath(settings.fileComparison.program)
         ? settings.fileComparison.program : L"");
     AppendEntry(text, L"FileCompareArguments", ValidPath(settings.fileComparison.arguments)

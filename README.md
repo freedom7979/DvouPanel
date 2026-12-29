@@ -1,13 +1,13 @@
-# DvouPanel 0.9.5
+# DvouPanel 0.9.7
 
-[Český návod](README-cz.md)
+[Český návod](README-cz.md) · [Downloads](https://github.com/freedom7979/DvouPanel/releases/latest) · [Screenshots](screenshots)
 
-DvouPanel is a dual-pane file manager for Windows 10 version 1703 or later and Windows 11 (x64). Both panes use the Windows Shell file view, with independent tabs and keyboard shortcuts for working between panes. The first run opens Documents on the left and Downloads on the right. A highlighted frame identifies the active pane.
+DvouPanel is a dual-pane file manager for Windows 10 version 1703 or later and Windows 11 on x64. An experimental native ARM64 build is available for Windows on Arm. Both panes use the Windows Shell file view, with independent tabs and keyboard shortcuts for working between panes. The first run opens Documents on the left and Downloads on the right. A highlighted frame identifies the active pane.
 
 ## Installing and running
 
-- **Install for this user.** Run `DvouPanel-Setup-0.9.5.exe`. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
-- **Run without installing.** Extract the portable archive into a writable folder and run `DvouPanel.exe`. Keep `lang`, `README-en.md`, and `README-cz.md` alongside it for localization and F1 help.
+- **Install for this user.** Download and run `DvouPanel-Setup-0.9.7.exe` for x64 or `DvouPanel-Setup-0.9.7-arm64.exe` for ARM64. Runtime testing on Windows ARM64 is pending. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
+- **Run without installing.** Extract `DvouPanel-0.9.7.zip` (x64) or `DvouPanel-0.9.7-arm64.zip` into a writable folder and run `DvouPanel.exe`. Keep `lang`, `README-en.md`, and `README-cz.md` alongside it for localization and F1 help.
 
 ## Locations and tabs
 
@@ -33,6 +33,7 @@ Choose **Registry** in **Locations…** in either pane. Open one of the Windows 
 - **Alt+F7** opens Registry search at the current key when the active pane shows the Registry. Search key names, value names, or value data recursively. Choose **Go to key** to open a result. **Tools → Find in the Registry…** is available from the file view as well. Value data search reads up to 1 MiB per value.
 - Use **File → New registry key…** (**F7**) to create a subkey. **F2** renames the selected key, **Shift+F4** adds a value, and **F4** edits a supported value.
 - **Del** or **F8** permanently deletes the selected item after confirmation. Deleting a key also deletes its subkeys and values. The app uses your current Windows permissions and protects the hive roots from renaming or deletion.
+- **File → Export registry selection…** saves the selected key, including its values and subkeys, or only the selected value to a `.reg` file.
 
 ## Shortcuts
 
@@ -63,7 +64,7 @@ Choose **Registry** in **Locations…** in either pane. Open one of the Windows 
 | Alt+F4 | Exit DvouPanel. |
 | Right-click a file or folder | Open the Windows context menu. |
 
-For **F5** and **F6**, open a filesystem folder in the destination pane and select the source items. The confirmation shows the source, destination, and item count. **OK** has focus, so Enter starts the operation. Windows handles name conflicts.
+For **F5** and **F6**, open a filesystem folder in the destination pane and select the source items. The confirmation shows the source, destination, and item count. **OK** has focus, so Enter adds the transfer to the queue. Transfers run in order in the background, including extraction when copying files from an open ZIP archive. You can continue working in either pane and confirm additional transfers. The queue opens automatically when you add a transfer while another is active or waiting. You can also open **Tools → Transfer queue…** to see running and waiting transfers or remove waiting ones. Windows handles progress, cancellation of the active transfer, and name conflicts.
 
 The command line at the bottom runs commands in the active pane's folder. For example, `powershell` starts PowerShell at that location. For a network path, Windows Command Prompt temporarily maps a drive.
 
@@ -115,7 +116,9 @@ In **Appearance**, choose **Follow Windows**, **Light**, or **Dark** for the col
 
 Menu icons and the toolbar are on by default. Change **Show menu icons** or **Show toolbar** independently in **Appearance**. An upgrade keeps any choices already saved.
 
-Toolbar commands have captions below their icons. Use **Customize toolbar…** to add, remove, reorder, or restore the default buttons. Confirm the settings dialog to save the layout. Use **More commands** to reach buttons that do not fit in the window.
+Toolbar commands have captions below their icons. Turn off **Show toolbar captions** to display icons with captions on hover. The toolbar indicates whether toggle commands such as **Show hidden items** and **Compact view** are checked. Use **Customize toolbar…** to add, remove, reorder, or restore the default buttons. Confirm the settings dialog to save the layout. Use **More commands** to reach buttons that do not fit in the window.
+
+Use **F3 and comparison font** to choose a shared font and point size for the built-in viewer and both panes of the file comparison. **Default** restores their original font settings.
 
 In **Settings… → External tools…**, choose separate programs for file comparison and folder synchronization. Leave **Program** blank to use the built-in tool. DvouPanel passes the two full paths in left-to-right order. Optional arguments can include both `{left}` and `{right}`. If you omit the placeholders, DvouPanel appends both paths to the arguments.
 

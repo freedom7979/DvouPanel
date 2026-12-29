@@ -417,3 +417,24 @@ Toolbar &buttons	&Tlačítka na panelu
 Move &up	Posunout na&horu
 Move &down	Posunout do&lů
 Restore de&faults	Obnovit &výchozí
+Show toolbar captions	Zobrazovat popisky tlačítek
+F3 and comparison font	Písmo F3 a porovnání
+Choose font…	Vybrat písmo…
+Default	Výchozí
+&Export registry selection…	&Exportovat výběr registru…
+Export registry selection	Exportovat výběr registru
+Registry files (*.reg)	Soubory registru (*.reg)
+Registry export	Export registru
+Could not export the registry selection.	Výběr registru se nepodařilo exportovat.
+Transfer &queue…	&Fronta přenosů…
+Transfer queue	Fronta přenosů
+Status	Stav
+Operation	Operace
+Source	Zdroj
+Destination	Cíl
+In progress	Probíhá
+Waiting	Čeká
+Remove from queue	Odebrat z fronty
+No transfers in the queue.	Fronta přenosů je prázdná.
+Cancel active transfers in the Windows progress window.	Probíhající přenos zrušíte v okně průběhu systému Windows.
+Could not open the transfer queue.	Frontu přenosů se nepodařilo otevřít.

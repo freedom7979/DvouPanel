@@ -1,6 +1,7 @@
 #include "Search.h"
 #include "DialogAppearance.h"
 #include "DialogDpi.h"
+#include "DialogIcon.h"
 #include "Localize.h"
 #include "FileActions.h"
 #include "Viewer.h"
@@ -244,6 +245,7 @@ private:
     HWND query_ = nullptr, list_ = nullptr, status_ = nullptr, start_ = nullptr;
     HWND preview_ = nullptr, edit_ = nullptr, goTo_ = nullptr, close_ = nullptr;
     HFONT font_ = nullptr;
+    DialogIcon icon_;
     UINT dpi_ = 96;
     std::wstring currentNeedle_;
     std::wstring currentDirectory_;
@@ -275,6 +277,7 @@ private:
         SetDialogDpiChangeBehavior(dialog, DDC_DISABLE_ALL, DDC_DISABLE_ALL);
         DialogDpi::CenterOnOwner(dialog, owner_, 800, 540);
         dpi_ = GetDpiForWindow(dialog);
+        icon_.Apply(dialog, dpi_);
         SetWindowTextW(dialog, L10n(L"Find files"));
         rootLabel_ = Control(WC_STATICW, L10n(L"Folder"), SS_CENTERIMAGE | SS_NOPREFIX, 0);
         root_ = Control(WC_EDITW, directory_.c_str(), WS_TABSTOP | ES_AUTOHSCROLL, rootId, WS_EX_CLIENTEDGE);
@@ -505,6 +508,7 @@ private:
         case WM_DPICHANGED: {
             const UINT previous = dpi_;
             dpi_ = HIWORD(w);
+            icon_.Apply(dialog_, dpi_);
             if (list_) {
                 SetFont();
                 const int width = ListView_GetColumnWidth(list_, 0);

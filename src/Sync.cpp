@@ -141,6 +141,7 @@ struct Context {
     std::map<std::wstring, Row, PathLess> previousPlan;
     std::wstring lastCopy;
     SIZE initialSize{};
+    int minimumHeight = 0;
     std::array<RECT, layoutIds.size()> controlBounds{};
     UINT initialDpi = 96, dpi = 96;
     size_t planned = 0;
@@ -880,6 +881,21 @@ void SizeWindow(HWND dialog, const Context& context, int width, int height) {
     }
 }
 
+void FitInitialHeight(HWND dialog, const Context& context) {
+    RECT bounds{};
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof(monitor);
+    if (!GetWindowRect(dialog, &bounds) ||
+        !GetMonitorInfoW(MonitorFromWindow(dialog, MONITOR_DEFAULTTONEAREST), &monitor)) return;
+    const LONG height = bounds.bottom - bounds.top;
+    const LONG available = monitor.rcWork.bottom - monitor.rcWork.top;
+    if (height <= available) return;
+    const LONG minimum = height - context.initialSize.cy + context.minimumHeight;
+    const LONG fitting = std::max(minimum, available);
+    SetWindowPos(dialog, nullptr, bounds.left, monitor.rcWork.top, bounds.right - bounds.left,
+                 fitting, SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 INT_PTR CALLBACK Dialog(HWND dialog, UINT message, WPARAM wParam, LPARAM lParam) {
     auto* context = reinterpret_cast<Context*>(GetWindowLongPtrW(dialog, DWLP_USER));
     if (message == WM_INITDIALOG) {
@@ -898,12 +914,16 @@ INT_PTR CALLBACK Dialog(HWND dialog, UINT message, WPARAM wParam, LPARAM lParam)
         GetClientRect(dialog, &area);
         context->initialDpi = context->dpi = GetDpiForWindow(dialog);
         context->initialSize = {area.right, area.bottom};
+        RECT rows{};
+        GetWindowRect(GetDlgItem(dialog, IDC_SYNC_ROWS), &rows);
+        context->minimumHeight = area.bottom - (rows.bottom - rows.top) + MulDiv(100, context->initialDpi, 96);
         for (size_t i = 0; i < layoutIds.size(); ++i) {
             RECT& control = context->controlBounds[i];
             GetWindowRect(GetDlgItem(dialog, layoutIds[i]), &control);
             MapWindowPoints(nullptr, dialog, reinterpret_cast<POINT*>(&control), 2);
         }
         SizeWindow(dialog, *context, area.right, area.bottom);
+        FitInitialHeight(dialog, *context);
         DialogAppearance::Apply(dialog);
         if (!SetTimer(dialog, jobTimer, 90, nullptr)) {
             EndDialog(dialog, -2);
@@ -941,7 +961,7 @@ INT_PTR CALLBACK Dialog(HWND dialog, UINT message, WPARAM wParam, LPARAM lParam)
         if (context->initialSize.cx) {
             auto* info = reinterpret_cast<MINMAXINFO*>(lParam);
             RECT bounds{0, 0, MulDiv(context->initialSize.cx, context->dpi, context->initialDpi),
-                              MulDiv(context->initialSize.cy, context->dpi, context->initialDpi)};
+                              MulDiv(context->minimumHeight, context->dpi, context->initialDpi)};
             AdjustWindowRectExForDpi(&bounds, static_cast<DWORD>(GetWindowLongPtrW(dialog, GWL_STYLE)),
                 FALSE, static_cast<DWORD>(GetWindowLongPtrW(dialog, GWL_EXSTYLE)), context->dpi);
             info->ptMinTrackSize = {bounds.right - bounds.left, bounds.bottom - bounds.top};

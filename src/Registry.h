@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include <atomic>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -38,4 +39,7 @@ bool EditableType(DWORD type);
 HRESULT ReadValue(std::wstring_view path, std::wstring_view name, DWORD& type, std::wstring& data);
 HRESULT WriteValue(std::wstring_view path, std::wstring_view name, DWORD type, std::wstring_view data, bool create);
 HRESULT DeleteValue(std::wstring_view path, std::wstring_view name);
+
+// Without a value name, export the key and its subtree. An empty value name is the default value.
+HRESULT Export(std::wstring_view path, std::optional<std::wstring_view> value, const std::wstring& filePath);
 }

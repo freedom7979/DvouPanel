@@ -516,7 +516,8 @@ CommandIcon CommandIcons::IconForCommand(UINT command) {
     case SelectByExtension: return CommandIcon::Extension;
     case RememberSelection: return CommandIcon::Remember;
     case RestoreSelection: return CommandIcon::Restore;
-    case SaveSelection: return CommandIcon::Save;
+    case SaveSelection:
+    case RegistryExport: return CommandIcon::Save;
     case LoadSelection: return CommandIcon::OpenFolder;
     case CopyNames: return CommandIcon::Clipboard;
     case CopyPaths:
@@ -549,7 +550,8 @@ CommandIcon CommandIcons::IconForCommand(UINT command) {
     case ViewLarge:
     case ViewMedium:
     case ViewSmall: return CommandIcon::Grid;
-    case ViewList: return CommandIcon::List;
+    case ViewList:
+    case OpenTransferQueue: return CommandIcon::List;
     case ViewTiles:
     case ViewContent: return CommandIcon::Tiles;
     case CompactFolderView: return CommandIcon::Compact;

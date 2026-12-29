@@ -10,11 +10,12 @@ namespace {
 using namespace Commands;
 }
 
-void CommandToolbar::Show(HWND owner, bool show, const std::vector<std::string>& keys) {
+void CommandToolbar::Show(HWND owner, bool show, bool captions, const std::vector<std::string>& keys) {
     if (window_) DestroyWindow(window_);
     window_ = nullptr;
     buttons_.clear();
     visible_ = 0;
+    captions_ = captions;
     if (!show) return;
 
     for (const auto& key : keys) {
@@ -37,7 +38,7 @@ void CommandToolbar::Show(HWND owner, bool show, const std::vector<std::string>&
     const auto makeButton = [this](int command, std::wstring label, bool hidden = false) {
         TBBUTTON native{};
         native.idCommand = command;
-        native.fsStyle = BTNS_BUTTON;
+        native.fsStyle = IsToggleCommand(command) ? BTNS_CHECK : BTNS_BUTTON;
         native.fsState = TBSTATE_ENABLED | (hidden ? TBSTATE_HIDDEN : 0);
         native.iBitmap = I_IMAGENONE;
         label.push_back(L'\0');
@@ -47,7 +48,7 @@ void CommandToolbar::Show(HWND owner, bool show, const std::vector<std::string>&
     std::vector<TBBUTTON> native;
     native.reserve(buttons_.size() + 1);
     for (const auto& button : buttons_)
-        native.push_back(makeButton(button.action->command, ToolbarCommands::Label(*button.action, true)));
+        native.push_back(makeButton(button.action->command, captions_ ? ToolbarCommands::Label(*button.action, true) : button.caption));
     more_ = L10n(L"More commands");
     native.push_back(makeButton(ToolbarMore, more_, true));
     if (!SendMessageW(window_, TB_ADDBUTTONSW, native.size(), reinterpret_cast<LPARAM>(native.data()))) {
@@ -64,13 +65,14 @@ void CommandToolbar::SetFont(HFONT font, UINT dpi) {
     dpi_ = dpi ? dpi : 96;
     font_ = font ? font : static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
     SendMessageW(window_, WM_SETFONT, reinterpret_cast<WPARAM>(font_), FALSE);
-    SendMessageW(window_, TB_SETBUTTONSIZE, 0, MAKELPARAM(Px(46), Height()));
+    SendMessageW(window_, TB_SETBUTTONSIZE, 0, MAKELPARAM(Px(captions_ ? 46 : 32), Height()));
     HDC dc = GetDC(window_);
     const auto oldFont = dc ? SelectObject(dc, font_) : nullptr;
     const auto width = [&](int command, const std::wstring& label) {
         SIZE text{};
-        if (dc) GetTextExtentPoint32W(dc, label.c_str(), static_cast<int>(label.size()), &text);
-        const int result = std::clamp(static_cast<int>(text.cx) + Px(14), Px(46), Px(150));
+        if (dc && captions_) GetTextExtentPoint32W(dc, label.c_str(), static_cast<int>(label.size()), &text);
+        const int result = captions_ ? std::clamp(static_cast<int>(text.cx) + Px(14), Px(46), Px(150))
+                                    : Px(IsToggleCommand(command) ? 44 : 32);
         TBBUTTONINFOW info{};
         info.cbSize = sizeof(info);
         info.dwMask = TBIF_SIZE;
@@ -118,11 +120,29 @@ void CommandToolbar::ShowOverflow(HWND owner) const {
     for (size_t i = visible_; i < buttons_.size(); ++i) {
         const auto& button = buttons_[i];
         const auto label = ToolbarCommands::Label(*button.action);
-        AppendMenuW(menu, MF_STRING | (button.enabled ? MF_ENABLED : MF_GRAYED), button.action->command, label.c_str());
+        const int command = button.action->command;
+        const bool checked = IsToggleCommand(command) && SendMessageW(window_, TB_ISBUTTONCHECKED, command, 0);
+        AppendMenuW(menu, MF_STRING | (button.enabled ? MF_ENABLED : MF_GRAYED) | (checked ? MF_CHECKED : 0),
+                    command, label.c_str());
     }
     TPMPARAMS position{sizeof(position), anchor};
     TrackPopupMenuEx(menu, TPM_RIGHTBUTTON, anchor.left, anchor.bottom, owner, &position);
     DestroyMenu(menu);
+}
+
+const CommandToolbar::Button* CommandToolbar::FindButton(int command) const {
+    const auto found = std::find_if(buttons_.begin(), buttons_.end(),
+                                    [command](const auto& button) { return button.action->command == command; });
+    return found == buttons_.end() ? nullptr : &*found;
+}
+
+void CommandToolbar::Tooltip(NMTBGETINFOTIPW& tip) const {
+    if (!tip.pszText || tip.cchTextMax <= 0) return;
+    if (tip.iItem == ToolbarMore) lstrcpynW(tip.pszText, more_.c_str(), tip.cchTextMax);
+    else if (const auto* button = FindButton(tip.iItem)) {
+        const auto text = captions_ ? ToolbarCommands::Label(*button->action, true) : button->caption;
+        lstrcpynW(tip.pszText, text.c_str(), tip.cchTextMax);
+    }
 }
 
 LRESULT CommandToolbar::Draw(const NMCUSTOMDRAW& draw) const {
@@ -133,9 +153,8 @@ LRESULT CommandToolbar::Draw(const NMCUSTOMDRAW& draw) const {
     if (draw.dwDrawStage != CDDS_ITEMPREPAINT) return CDRF_DODEFAULT;
 
     const auto command = static_cast<int>(draw.dwItemSpec);
-    const auto found = std::find_if(buttons_.begin(), buttons_.end(),
-                                    [command](const auto& button) { return button.action->command == command; });
-    if (found == buttons_.end() && command != ToolbarMore) return CDRF_SKIPDEFAULT;
+    const auto* found = FindButton(command);
+    if (!found && command != ToolbarMore) return CDRF_SKIPDEFAULT;
 
     const auto& theme = CurrentTheme();
     const bool disabled = (draw.uItemState & (CDIS_DISABLED | CDIS_GRAYED)) != 0;
@@ -151,15 +170,48 @@ LRESULT CommandToolbar::Draw(const NMCUSTOMDRAW& draw) const {
     SetBkMode(draw.hdc, TRANSPARENT);
     SetTextColor(draw.hdc, color);
     const LONG size = Px(18);
-    const LONG x = (button.left + button.right - size) / 2;
-    const LONG y = button.top + Px(3);
+    const bool checkable = IsToggleCommand(command);
+    const LONG boxSize = Px(14), gap = Px(4);
+    const LONG groupWidth = size + (checkable ? boxSize + gap : 0);
+    const LONG groupLeft = button.left + (button.right - button.left - groupWidth) / 2;
+    const LONG x = groupLeft + (checkable ? boxSize + gap : 0);
+    const LONG y = captions_ ? button.top + Px(3) : (button.top + button.bottom - size) / 2;
     RECT image{x, y, x + size, y + size};
     if (command == ToolbarMore) DrawTextW(draw.hdc, L"»", 1, &image, DT_SINGLELINE | DT_CENTER | DT_VCENTER);
     else CommandIcons::Draw(draw.hdc, CommandIcons::IconForCommand(command), image, color);
-    const auto& caption = command == ToolbarMore ? more_ : found->caption;
-    RECT label{button.left + Px(3), image.bottom + Px(1), button.right - Px(3), button.bottom - Px(2)};
-    DrawTextW(draw.hdc, caption.c_str(), static_cast<int>(caption.size()), &label,
-              DT_SINGLELINE | DT_CENTER | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+    if (checkable) {
+        const LONG top = image.top + (size - boxSize) / 2;
+        const RECT box{groupLeft, top, groupLeft + boxSize, top + boxSize};
+        const auto brush = static_cast<HBRUSH>(GetStockObject(DC_BRUSH));
+        const bool checked = (draw.uItemState & CDIS_CHECKED) != 0 ||
+            SendMessageW(window_, TB_ISBUTTONCHECKED, command, 0) != FALSE;
+        const auto background = hot ? theme.selection : theme.background;
+        SetDCBrushColor(draw.hdc, color);
+        FillRect(draw.hdc, &box, brush);
+        if (checked) {
+            const auto pen = CreatePen(PS_SOLID, Px(2), background);
+            if (pen) {
+                const auto old = SelectObject(draw.hdc, pen);
+                const POINT points[]{{box.left + Px(3), box.top + Px(7)},
+                                     {box.left + Px(6), box.top + Px(10)},
+                                     {box.left + Px(11), box.top + Px(4)}};
+                Polyline(draw.hdc, points, ARRAYSIZE(points));
+                SelectObject(draw.hdc, old);
+                DeleteObject(pen);
+            }
+        } else {
+            RECT interior = box;
+            InflateRect(&interior, -std::max(1, Px(1)), -std::max(1, Px(1)));
+            SetDCBrushColor(draw.hdc, background);
+            FillRect(draw.hdc, &interior, brush);
+        }
+    }
+    if (captions_) {
+        const auto& caption = command == ToolbarMore ? more_ : found->caption;
+        RECT label{button.left + Px(3), image.bottom + Px(1), button.right - Px(3), button.bottom - Px(2)};
+        DrawTextW(draw.hdc, caption.c_str(), static_cast<int>(caption.size()), &label,
+                  DT_SINGLELINE | DT_CENTER | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+    }
     if (draw.uItemState & CDIS_FOCUS) DrawFocusRect(draw.hdc, &button);
     if (saved) RestoreDC(draw.hdc, saved);
     return CDRF_SKIPDEFAULT;

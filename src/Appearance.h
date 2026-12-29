@@ -5,6 +5,7 @@
 #include <optional>
 
 enum class ThemeMode { System, Light, Dark };
+enum class PaneButtonGlyph { Caption, DownArrow };
 
 struct ThemePreferences {
     ThemeMode mode = ThemeMode::System;
@@ -32,3 +33,4 @@ void ThemeControls(HWND parent);
 HBRUSH ThemeBackgroundBrush();
 HBRUSH ThemeColorControl(HDC dc, HWND control, UINT message,
                         std::optional<COLORREF> textOverride = {});
+void DrawPaneButton(const DRAWITEMSTRUCT& draw, UINT dpi, PaneButtonGlyph glyph);

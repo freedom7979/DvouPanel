@@ -1,5 +1,6 @@
 #pragma once
 
+#include "EditorFont.h"
 #include "RtfColors.h"
 
 #include <algorithm>
@@ -222,17 +223,23 @@ inline void TableRow(std::string& rtf, const std::vector<View>& cells, size_t co
     rtf += "\\row\n";
 }
 
-inline void Heading(std::string& rtf, View text, size_t level) {
+inline void Heading(std::string& rtf, View text, size_t level, int bodyPoints) {
     constexpr unsigned sizes[]{42, 34, 28, 24, 22, 21};
-    rtf += "{\\pard\\sb195\\sa95\\keepn\\b\\fs" + std::to_string(sizes[level - 1]) + " ";
+    const unsigned size = (sizes[level - 1] * bodyPoints + 5) / 11;
+    rtf += "{\\pard\\sb195\\sa95\\keepn\\b\\fs" + std::to_string(size) + " ";
     Inline(rtf, text);
     rtf += "\\par}\n";
 }
 
-inline std::string Document(const Colors& colors) {
+inline std::string Document(const Colors& colors, const EditorFont& font, bool source) {
     // RTF keeps the preview native and inert. Links and images never load content.
-    return "{\\rtf1\\ansi\\uc1\\deff0{\\fonttbl{\\f0 Segoe UI;}{\\f1 Consolas;}}" +
-        RtfColors::Table({colors.text, colors.code, colors.link}) + "\\f0\\fs22\\cf1 ";
+    std::string rtf = "{\\rtf1\\ansi\\uc1\\deff0{\\fonttbl{\\f0 ";
+    EditorFonts::AppendRtfFace(rtf, EditorFonts::Face(font, L"Segoe UI"));
+    rtf += ";}{\\f1 ";
+    EditorFonts::AppendRtfFace(rtf, source ? EditorFonts::Face(font, L"Consolas") : L"Consolas");
+    rtf += ";}}" + RtfColors::Table({colors.text, colors.code, colors.link});
+    rtf += "\\f0\\fs" + std::to_string(2 * EditorFonts::Points(font, 11)) + "\\cf1 ";
+    return rtf;
 }
 }
 
@@ -240,10 +247,13 @@ inline void ApplyColors(std::string& rtf, const Colors& colors) {
     RtfColors::Replace(rtf, RtfColors::Table({colors.text, colors.code, colors.link}));
 }
 
-inline std::string Render(std::wstring_view text, const Colors& colors = {}) {
+inline std::string Render(std::wstring_view text, const Colors& colors = {}, const EditorFont& font = {}) {
     using namespace Detail;
     Lines lines(text);
-    std::string rtf = Document(colors);
+    std::string rtf = Document(colors, font, false);
+    const int bodyPoints = EditorFonts::Points(font, 11);
+    const auto codeLine = "{\\pard\\li220\\sa0\\f1\\fs" +
+        std::to_string(2 * EditorFonts::Points(font, 10)) + "\\highlight2 ";
     bool paragraph = false;
     wchar_t fence = 0;
     size_t fenceWidth = 0;
@@ -260,7 +270,7 @@ inline std::string Render(std::wstring_view text, const Colors& colors = {}) {
             if (indent <= 3 && end >= fenceWidth && end == line.size()) {
                 fence = 0;
             } else {
-                rtf += "{\\pard\\li220\\sa0\\f1\\fs20\\highlight2 ";
+                rtf += codeLine;
                 Escape(rtf, raw);
                 rtf += "\\par}\n";
             }
@@ -282,7 +292,7 @@ inline std::string Render(std::wstring_view text, const Colors& colors = {}) {
             const auto lastText = title.find_last_not_of(L'#');
             if (lastText != title.npos && lastText + 1 < title.size() && Space(title[lastText]))
                 title = Trim(title.substr(0, lastText + 1));
-            Heading(rtf, title, level);
+            Heading(rtf, title, level, bodyPoints);
             continue;
         }
         if (lines.More() && line.find(L'|') != line.npos) {
@@ -305,7 +315,7 @@ inline std::string Render(std::wstring_view text, const Colors& colors = {}) {
         if (lines.More() && !paragraph && !Rule(line) &&
             line.front() != L'>' && !ListMarker(line)) {
             if (const auto level = SetextHeading(Trim(lines.Peek()))) {
-                Heading(rtf, line, level);
+                Heading(rtf, line, level, bodyPoints);
                 lines.Take();
                 continue;
             }
@@ -343,7 +353,7 @@ inline std::string Render(std::wstring_view text, const Colors& colors = {}) {
             continue;
         }
         if (!paragraph && indent >= 4) {
-            rtf += "{\\pard\\li220\\sa0\\f1\\fs20\\highlight2 ";
+            rtf += codeLine;
             Escape(rtf, raw.substr(4));
             rtf += "\\par}\n";
             continue;
@@ -358,9 +368,9 @@ inline std::string Render(std::wstring_view text, const Colors& colors = {}) {
     return rtf;
 }
 
-inline std::string RenderSource(std::wstring_view text, const Colors& colors = {}) {
-    std::string rtf = Detail::Document(colors);
-    rtf += "\\pard\\f1\\fs20 ";
+inline std::string RenderSource(std::wstring_view text, const Colors& colors = {}, const EditorFont& font = {}) {
+    std::string rtf = Detail::Document(colors, font, true);
+    rtf += "\\pard\\f1\\fs" + std::to_string(2 * EditorFonts::Points(font, 10)) + " ";
     for (size_t start = 0; start < text.size();) {
         const auto end = text.find_first_of(L"\r\n", start);
         Detail::Escape(rtf, text.substr(start, end == text.npos ? end : end - start));

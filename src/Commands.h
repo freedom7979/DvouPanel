@@ -16,6 +16,10 @@ enum Command {
     CopyNames, CopyPaths, CopyDetails, CopyPathsAndDetails, CompareFolders, SelectNewerAndHideIdentical,
     OpenInOtherPane, RecentFolders, CommandHistory, OpenNameFilter, ClearNameFilter,
     RegistryNewKey, RegistryRenameKey, RegistryNewValue, RegistryEditValue, RegistryDeleteItem, RegistryFind,
-    SvgThumbnails
+    SvgThumbnails, RegistryExport, OpenTransferQueue
 };
+
+constexpr bool IsToggleCommand(int command) {
+    return command == CompactFolderView || command == ShowHiddenItems || command == SelectNewerAndHideIdentical;
+}
 }

@@ -1,6 +1,8 @@
 #include "DiffViewer.h"
 #include "DialogAppearance.h"
 #include "DialogDpi.h"
+#include "DialogIcon.h"
+#include "EditorFont.h"
 #include "Localize.h"
 #include "Compare.h"
 #include "DiffFileSave.h"
@@ -226,6 +228,7 @@ struct Comparison {
     bool binaryView = false;
     bool approximate = false;
     bool reachedLimit = false;
+    DialogIcon progressIcon;
 };
 
 std::wstring LongPath(const std::wstring& path) {
@@ -303,6 +306,7 @@ unsigned __stdcall Work(void* data) {
 HRESULT CALLBACK Progress(HWND dialog, UINT notification, WPARAM button, LPARAM, LONG_PTR data) {
     auto& job = *reinterpret_cast<Comparison*>(data);
     if (notification == TDN_CREATED) {
+        job.progressIcon.Apply(dialog);
         SendMessageW(dialog, TDM_SET_MARQUEE_PROGRESS_BAR, TRUE, 0);
         SendMessageW(dialog, TDM_SET_PROGRESS_BAR_MARQUEE, TRUE, 35);
     }
@@ -403,9 +407,13 @@ std::string DiffColorTable() {
                              theme.background, RGB(253, 198, 86)});
 }
 
-std::string MakeRtf(const Comparison& job, int side) {
-    std::string rtf = "{\\rtf1\\ansi\\uc1{\\fonttbl{\\f0\\fmodern Consolas;}}" +
-        DiffColorTable() + "\\f0\\fs20\\sl-280\\slmult0\\cf1 ";
+std::string MakeRtf(const Comparison& job, int side, const EditorFont& font) {
+    const int points = EditorFonts::Points(font, 10);
+    std::string rtf = "{\\rtf1\\ansi\\uc1{\\fonttbl{\\f0\\fmodern ";
+    EditorFonts::AppendRtfFace(rtf, EditorFonts::Face(font, L"Consolas"));
+    rtf += ";}}" + DiffColorTable();
+    // Both sides use the same fixed line spacing even if a glyph needs font fallback.
+    rtf += "\\f0\\fs" + std::to_string(2 * points) + "\\sl-" + std::to_string(28 * points) + "\\slmult0\\cf1 ";
     bool first = true;
     for (const Row& row : job.rows) {
         if (!first) rtf += "\\par\n";
@@ -530,6 +538,8 @@ struct DiffDialog {
     std::array<std::string, 2> rtf;
     std::vector<int> changeRows;
     Comparison& job;
+    EditorFont contentFont;
+    DialogIcon icon;
     std::wstring info;
     UINT dpi = 96;
     HFONT font = nullptr;
@@ -542,7 +552,8 @@ struct DiffDialog {
     int wheelRemainder = 0;
     HRESULT error = S_OK;
 
-    DiffDialog(HWND parent, Comparison& comparison) : owner(parent), job(comparison) {}
+    DiffDialog(HWND parent, Comparison& comparison)
+        : owner(parent), job(comparison), contentFont(CurrentEditorFontPreference()) {}
 
     ~DiffDialog() {
         DeleteObject(font);
@@ -734,7 +745,7 @@ struct DiffDialog {
             info = L10n(L"~ changed    − left only    + right only");
             if (job.approximate) info += L10n(L"    Some lines are aligned by position.");
         }
-        rtf = {MakeRtf(job, 0), MakeRtf(job, 1)};
+        rtf = {MakeRtf(job, 0, contentFont), MakeRtf(job, 1, contentFont)};
     }
 
     void RefreshDiff() {
@@ -791,13 +802,7 @@ struct DiffDialog {
             const SETTEXTEX mode{ST_DEFAULT, 1200};
             SendMessageW(editor, EM_SETTEXTEX, reinterpret_cast<WPARAM>(&mode),
                          reinterpret_cast<LPARAM>(baseline[side].c_str()));
-            CHARFORMAT2W format{};
-            format.cbSize = sizeof(format);
-            format.dwMask = CFM_FACE | CFM_SIZE | CFM_BACKCOLOR;
-            format.dwEffects = CFE_AUTOBACKCOLOR;
-            format.yHeight = 200;
-            lstrcpynW(format.szFaceName, L"Consolas", LF_FACESIZE);
-            SendMessageW(editor, EM_SETCHARFORMAT, SCF_DEFAULT, reinterpret_cast<LPARAM>(&format));
+            EditorFonts::ApplyPlainText(editor, contentFont);
             DialogAppearance::RichEdit(editor);
             SendMessageW(editor, EM_SETUNDOLIMIT, 100, 0);
             SendMessageW(editor, EM_EMPTYUNDOBUFFER, 0, 0);
@@ -947,6 +952,7 @@ struct DiffDialog {
         SetDialogDpiChangeBehavior(dialog, DDC_DISABLE_ALL, DDC_DISABLE_ALL);
         DialogDpi::CenterOnOwner(dialog, owner, 1250, 750);
         dpi = GetDpiForWindow(dialog);
+        icon.Apply(dialog, dpi);
         SetWindowTextW(dialog, L10n(L"File comparison"));
         for (int side = 0; side < 2; ++side) {
             const std::wstring label = (side == 0 ? L10n(L"Left  ") : L10n(L"Right  ")) + job.paths[side];
@@ -1035,6 +1041,7 @@ struct DiffDialog {
             return TRUE;
         case WM_DPICHANGED: {
             self->dpi = HIWORD(w);
+            self->icon.Apply(window, self->dpi);
             const auto& bounds = *reinterpret_cast<const RECT*>(l);
             if (self->close) self->SetFonts();
             DialogDpi::ApplyBounds(window, bounds);
@@ -1051,14 +1058,29 @@ struct DiffDialog {
     }
 };
 
+HRESULT CALLBACK BinaryResultIcon(HWND window, UINT notification, WPARAM, LPARAM, LONG_PTR data) {
+    if (notification == TDN_CREATED) reinterpret_cast<DialogIcon*>(data)->Apply(window);
+    return S_OK;
+}
+
 HRESULT BinaryResult(HWND owner, const Comparison& job) {
     const auto description = std::wstring(job.reachedLimit
         ? L10n(L"The files exceed the text preview limit.")
         : L10n(L"The files were compared byte by byte.")) +
         L10n(L"\n\nLeft: ") + job.paths[0] + L10n(L"\nRight: ") + job.paths[1];
-    return TaskDialog(owner, nullptr, L10n(L"Compare file contents"),
-                      job.exactBytes ? L10n(L"The files have identical contents.") : L10n(L"The files have different contents."),
-                      description.c_str(), TDCBF_OK_BUTTON, TD_INFORMATION_ICON, nullptr);
+    DialogIcon icon;
+    TASKDIALOGCONFIG dialog{};
+    dialog.cbSize = sizeof(dialog);
+    dialog.hwndParent = owner;
+    dialog.dwCommonButtons = TDCBF_OK_BUTTON;
+    dialog.pszWindowTitle = L10n(L"Compare file contents");
+    dialog.pszMainInstruction = job.exactBytes ? L10n(L"The files have identical contents.")
+        : L10n(L"The files have different contents.");
+    dialog.pszContent = description.c_str();
+    dialog.pszMainIcon = TD_INFORMATION_ICON;
+    dialog.pfCallback = BinaryResultIcon;
+    dialog.lpCallbackData = reinterpret_cast<LONG_PTR>(&icon);
+    return TaskDialogIndirect(&dialog, nullptr, nullptr, nullptr);
 }
 
 HRESULT OpenDiff(HWND owner, Comparison& job, bool* saved) {
