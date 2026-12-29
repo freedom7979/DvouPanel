@@ -438,3 +438,4 @@ Remove from queue	Remove from queue
 No transfers in the queue.	No transfers in the queue.
 Cancel active transfers in the Windows progress window.	Cancel active transfers in the Windows progress window.
 Could not open the transfer queue.	Could not open the transfer queue.
+Overwrite older files only	Overwrite older files only

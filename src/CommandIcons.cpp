@@ -9,19 +9,26 @@
 
 namespace {
 constexpr int baseSize = 16;
+constexpr int detailGrid = baseSize * 4;
 constexpr int sampleScale = 4;
 constexpr int samplesPerPixel = sampleScale * sampleScale;
 
 class Painter {
 public:
-    Painter(HDC dc, int x, int y, int size) : dc_(dc), x_(x), y_(y), size_(size) {}
+    Painter(HDC dc, int x, int y, int size, COLORREF foreground)
+        : dc_(dc), x_(x), y_(y), size_(size), foreground_(foreground) {}
+
+    template <int grid = baseSize, std::size_t n>
+    void Stroke(const POINT (&path)[n]) {
+        const auto points = Scale<grid>(path);
+        Polyline(dc_, points.data(), static_cast<int>(n));
+    }
 
     template <std::size_t n>
-    void Stroke(const POINT (&path)[n]) {
-        POINT points[n]{};
-        for (std::size_t i = 0; i < n; ++i)
-            points[i] = {X(path[i].x), Y(path[i].y)};
-        Polyline(dc_, points, static_cast<int>(n));
+    void Curve(const POINT (&path)[n]) {
+        static_assert(n >= 4 && (n - 1) % 3 == 0);
+        const auto points = Scale<detailGrid>(path);
+        PolyBezier(dc_, points.data(), static_cast<DWORD>(n));
     }
 
     void Box(int left, int top, int right, int bottom) {
@@ -29,7 +36,8 @@ public:
     }
 
     void Oval(int left, int top, int right, int bottom) {
-        Ellipse(dc_, X(left), Y(top), X(right), Y(bottom));
+        Ellipse(dc_, x_ + MulDiv(left, size_, detailGrid), y_ + MulDiv(top, size_, detailGrid),
+                 x_ + MulDiv(right, size_, detailGrid), y_ + MulDiv(bottom, size_, detailGrid));
     }
 
     void Plus(int x, int y) {
@@ -77,23 +85,55 @@ public:
         Stroke({{2, 12}, {2, 5}, {3, 4}, {6, 4}, {7, 5}, {7, 6}, {14, 6}, {14, 12}, {2, 12}});
     }
 
-    void Magnifier() {
-        Oval(2, 2, 11, 11);
-        Stroke({{10, 10}, {14, 14}});
+    void Eye() {
+        Curve({{7, 32}, {14, 22}, {23, 17}, {32, 17}, {41, 17}, {50, 22}, {57, 32},
+               {50, 42}, {41, 47}, {32, 47}, {23, 47}, {14, 42}, {7, 32}});
     }
 
-    void Clock() {
-        Oval(3, 3, 14, 14);
-        Stroke({{8, 5}, {8, 8}, {11, 9}});
+    void Magnifier() {
+        Oval(9, 9, 47, 47);
+        Stroke<detailGrid>({{42, 42}, {55, 55}});
+    }
+
+    void RegistryMagnifier() {
+        Magnifier();
+        const auto color = SetDCBrushColor(dc_, foreground_);
+        const auto brush = static_cast<HBRUSH>(GetStockObject(DC_BRUSH));
+        const POINT blocks[]{{29, 19}, {19, 29}, {29, 29}};
+        for (const auto& block : blocks) {
+            const auto corners = Scale<detailGrid>({block, {block.x + 7, block.y + 7}});
+            const RECT rect{corners[0].x, corners[0].y, corners[1].x, corners[1].y};
+            FillRect(dc_, &rect, brush);
+        }
+        SetDCBrushColor(dc_, color);
+    }
+
+    void CircularArrow(bool mirrored = false) {
+        const auto point = [mirrored](int x, int y) -> POINT {
+            return {mirrored ? detailGrid - x : x, y};
+        };
+        const auto tip = point(49, 20);
+        Curve({point(49, 44), point(44, 51), point(35, 55), point(26, 52),
+               point(17, 49), point(11, 41), point(11, 32),
+               point(11, 23), point(17, 15), point(26, 12),
+               point(35, 9), point(44, 13), tip});
+        Stroke<detailGrid>({point(49, 8), tip, point(37, 20)});
     }
 
     void Funnel() { Stroke({{2, 3}, {14, 3}, {10, 8}, {10, 12}, {6, 14}, {6, 8}, {2, 3}}); }
 
 private:
-    int X(int dip) const { return x_ + MulDiv(dip, size_, baseSize); }
-    int Y(int dip) const { return y_ + MulDiv(dip, size_, baseSize); }
+    template <int grid, std::size_t n>
+    std::array<POINT, n> Scale(const POINT (&path)[n]) const {
+        std::array<POINT, n> pixels{};
+        for (std::size_t i = 0; i < n; ++i)
+            pixels[i] = {x_ + MulDiv(path[i].x, size_, grid), y_ + MulDiv(path[i].y, size_, grid)};
+        return pixels;
+    }
+
     HDC dc_;
     int x_, y_, size_;
+    COLORREF foreground_;
 };
 
 void Paint(Painter& p, CommandIcon icon) {
@@ -102,8 +142,8 @@ void Paint(Painter& p, CommandIcon icon) {
     case CommandIcon::Count:
         break;
     case CommandIcon::View:
-        p.Stroke({{1, 8}, {4, 5}, {8, 4}, {12, 5}, {15, 8}, {12, 11}, {8, 12}, {4, 11}, {1, 8}});
-        p.Oval(6, 6, 11, 11);
+        p.Eye();
+        p.Oval(23, 23, 41, 41);
         break;
     case CommandIcon::Edit:
         p.Stroke({{3, 13}, {4, 9}, {11, 2}, {14, 5}, {7, 12}, {3, 13}});
@@ -183,8 +223,9 @@ void Paint(Painter& p, CommandIcon icon) {
         p.Stroke({{5, 2}, {11, 2}, {11, 14}, {8, 11}, {5, 14}, {5, 2}});
         break;
     case CommandIcon::Restore:
-        p.Stroke({{3, 7}, {5, 4}, {10, 4}, {13, 7}, {13, 10}, {10, 13}, {6, 13}});
-        p.Stroke({{3, 3}, {3, 7}, {7, 7}});
+        p.Curve({{15, 25}, {22, 17}, {33, 14}, {43, 17},
+                 {51, 19}, {56, 25}, {56, 34}, {56, 44}, {48, 51}, {38, 51}});
+        p.Stroke<detailGrid>({{15, 12}, {15, 25}, {28, 25}});
         break;
     case CommandIcon::Save:
         p.Stroke({{2, 2}, {11, 2}, {14, 5}, {14, 14}, {2, 14}, {2, 2}});
@@ -217,8 +258,10 @@ void Paint(Painter& p, CommandIcon icon) {
         p.Stroke({{10, 10}, {12, 10}});
         break;
     case CommandIcon::Newer:
-        p.Clock();
-        p.Stroke({{2, 12}, {2, 5}, {1, 6}});
+        p.Oval(17, 13, 55, 51);
+        p.Stroke<detailGrid>({{36, 22}, {36, 32}, {44, 35}});
+        p.Stroke<detailGrid>({{9, 44}, {9, 22}});
+        p.Stroke<detailGrid>({{4, 27}, {9, 22}, {14, 27}});
         break;
     case CommandIcon::LeftPane:
         p.Pane();
@@ -244,8 +287,8 @@ void Paint(Painter& p, CommandIcon icon) {
         p.Right(5, 12, 8);
         break;
     case CommandIcon::History:
-        p.Clock();
-        p.Stroke({{1, 3}, {1, 7}, {5, 7}});
+        p.CircularArrow(true);
+        p.Stroke<detailGrid>({{32, 21}, {32, 32}, {41, 36}});
         break;
     case CommandIcon::Path:
         p.Box(2, 4, 14, 12);
@@ -282,8 +325,7 @@ void Paint(Painter& p, CommandIcon icon) {
         p.Stroke({{5, 14}, {11, 14}});
         break;
     case CommandIcon::Refresh:
-        p.Stroke({{4, 5}, {6, 3}, {11, 3}, {13, 6}, {13, 10}, {10, 13}, {5, 13}, {3, 11}, {3, 8}});
-        p.Stroke({{3, 3}, {3, 6}, {7, 6}});
+        p.CircularArrow();
         break;
     case CommandIcon::Grid:
         for (const int x : {2, 9})
@@ -309,7 +351,7 @@ void Paint(Painter& p, CommandIcon icon) {
             p.Stroke({{3, y}, {13, y}});
         break;
     case CommandIcon::Hidden:
-        p.Stroke({{1, 8}, {4, 5}, {8, 4}, {12, 5}, {15, 8}, {12, 11}, {8, 12}, {4, 11}, {1, 8}});
+        p.Eye();
         p.Stroke({{3, 13}, {13, 3}});
         break;
     case CommandIcon::Filter:
@@ -341,32 +383,35 @@ void Paint(Painter& p, CommandIcon icon) {
         p.Magnifier();
         break;
     case CommandIcon::RegistrySearch:
-        p.Magnifier();
-        p.Box(5, 5, 8, 8);
+        p.RegistryMagnifier();
         break;
     case CommandIcon::Sync:
-        p.Stroke({{3, 8}, {3, 4}, {13, 4}, {13, 7}});
-        p.Stroke({{10, 6}, {13, 8}, {15, 6}});
-        p.Stroke({{13, 9}, {13, 12}, {3, 12}, {3, 9}});
-        p.Stroke({{1, 10}, {3, 8}, {6, 10}});
+        p.Curve({{10, 32}, {10, 20}, {20, 10}, {32, 10}, {41, 10}, {49, 16}, {53, 25}});
+        p.Stroke<detailGrid>({{55, 14}, {53, 25}, {42, 23}});
+        p.Curve({{54, 32}, {54, 44}, {44, 54}, {32, 54}, {23, 54}, {15, 48}, {11, 39}});
+        p.Stroke<detailGrid>({{9, 50}, {11, 39}, {22, 41}});
         break;
     case CommandIcon::Favorite:
         p.Stroke({{8, 2}, {10, 6}, {15, 6}, {11, 9}, {13, 14}, {8, 11}, {3, 14}, {5, 9}, {1, 6}, {6, 6}, {8, 2}});
         break;
     case CommandIcon::Settings:
-        p.Stroke({{6, 2}, {10, 2}, {10, 4}, {12, 5}, {14, 5}, {14, 8}, {12, 9},
-                  {12, 11}, {13, 12}, {10, 14}, {8, 13}, {6, 14}, {3, 12}, {4, 11}, {4, 9},
-                  {2, 8}, {2, 5}, {4, 5}, {6, 4}, {6, 2}});
-        p.Oval(6, 6, 11, 11);
+        p.Stroke<detailGrid>({{25, 13}, {27, 7}, {37, 7}, {39, 13},
+                            {45, 17}, {51, 15}, {57, 24}, {52, 29},
+                            {52, 35}, {57, 40}, {51, 49}, {45, 47},
+                            {39, 51}, {37, 57}, {27, 57}, {25, 51},
+                            {19, 47}, {13, 49}, {7, 40}, {12, 35},
+                            {12, 29}, {7, 24}, {13, 15}, {19, 17}, {25, 13}});
+        p.Oval(22, 22, 42, 42);
         break;
     case CommandIcon::Help:
-        p.Oval(2, 2, 15, 15);
-        p.Stroke({{6, 6}, {7, 5}, {9, 5}, {10, 6}, {10, 7}, {8, 8}, {8, 9}});
-        p.Stroke({{8, 11}, {9, 11}});
+        p.Oval(8, 8, 56, 56);
+        p.Curve({{23, 26}, {23, 20}, {28, 18}, {33, 18}, {39, 18}, {42, 22}, {42, 26},
+                 {42, 32}, {33, 31}, {33, 38}});
+        p.Stroke<detailGrid>({{32, 45}, {34, 45}});
         break;
     case CommandIcon::Gallery:
         p.Box(2, 3, 14, 13);
-        p.Oval(9, 5, 12, 8);
+        p.Oval(36, 20, 48, 32);
         p.Stroke({{2, 11}, {6, 7}, {10, 11}, {12, 9}, {14, 11}});
         break;
     }
@@ -379,7 +424,7 @@ bool PaintStrokes(HDC dc, CommandIcon icon, int x, int y, int size, COLORREF for
     if (!pen) return false;
     const auto oldPen = SelectObject(dc, pen);
     const auto oldBrush = SelectObject(dc, GetStockObject(NULL_BRUSH));
-    Painter painter(dc, x, y, size);
+    Painter painter(dc, x, y, size, foreground);
     Paint(painter, icon);
     SelectObject(dc, oldBrush);
     SelectObject(dc, oldPen);

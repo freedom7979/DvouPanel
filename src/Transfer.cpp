@@ -59,6 +59,7 @@ struct Job {
     HWND notify = nullptr;
     UINT notification = 0;
     bool move = false;
+    bool keepNewer = false;
     HRESULT result = S_OK;
     std::wstring source, destination;
     std::vector<Pidl> items;
@@ -72,7 +73,7 @@ HRESULT SaveId(IShellItem* item, Pidl& id) {
     return SUCCEEDED(result) && !id ? E_UNEXPECTED : result;
 }
 
-HRESULT ConfirmTransfer(HWND owner, const Job& job, DWORD count) {
+HRESULT ConfirmTransfer(HWND owner, Job& job, DWORD count) {
     const auto detail = L10n(L"From\n") + job.source + L10n(L"\n\nTo\n") +
                         job.destination + L10n(L"\n\nItems: ") + std::to_wstring(count);
     const TASKDIALOG_BUTTON buttons[]{{IDOK, L10n(L"OK")}, {IDCANCEL, L10n(L"Cancel")}};
@@ -83,13 +84,17 @@ HRESULT ConfirmTransfer(HWND owner, const Job& job, DWORD count) {
     dialog.pszWindowTitle = job.move ? L10n(L"Move") : L10n(L"Copy");
     dialog.pszMainInstruction = job.move ? L10n(L"Move the selected items?") : L10n(L"Copy the selected items?");
     dialog.pszContent = detail.c_str();
+    if (!job.move) dialog.pszVerificationText = L10n(L"Overwrite older files only");
     dialog.cButtons = ARRAYSIZE(buttons);
     dialog.pButtons = buttons;
     dialog.nDefaultButton = IDOK;
     int button = IDCANCEL;
-    const HRESULT opened = TaskDialogIndirect(&dialog, &button, nullptr, nullptr);
+    BOOL keepNewer = FALSE;
+    const HRESULT opened = TaskDialogIndirect(&dialog, &button, nullptr, &keepNewer);
     if (FAILED(opened)) return opened;
-    return button == IDOK ? S_OK : HRESULT_FROM_WIN32(ERROR_CANCELLED);
+    if (button != IDOK) return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+    job.keepNewer = !job.move && keepNewer;
+    return S_OK;
 }
 
 HRESULT CaptureTransfer(HWND owner, IExplorerBrowser* source,
@@ -186,7 +191,9 @@ HRESULT PerformTransfer(HWND workerWindow, const Job& job)
         if (FAILED(hr)) return hr;
     }
 
-    hr = operation->SetOperationFlags(FOFX_ADDUNDORECORD | FOF_NOCONFIRMMKDIR);
+    DWORD flags = FOFX_ADDUNDORECORD | FOF_NOCONFIRMMKDIR;
+    if (job.keepNewer) flags |= FOFX_KEEPNEWERFILE;
+    hr = operation->SetOperationFlags(flags);
     if (FAILED(hr))
         return hr;
 

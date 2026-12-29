@@ -1,11 +1,11 @@
-# DvouPanel 0.9.7
+# DvouPanel 0.9.8
 
 DvouPanel is a dual-pane file manager for Windows 10 version 1703 or later and Windows 11 on x64. An experimental native ARM64 build is available for Windows on Arm. Both panes use the Windows Shell file view, with independent tabs and keyboard shortcuts for working between panes. The first run opens Documents on the left and Downloads on the right. A highlighted frame identifies the active pane.
 
 ## Installing and running
 
-- **Install for this user.** Download and run `DvouPanel-Setup-0.9.7.exe` for x64 or `DvouPanel-Setup-0.9.7-arm64.exe` for ARM64. Runtime testing on Windows ARM64 is pending. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
-- **Run without installing.** Extract `DvouPanel-0.9.7.zip` (x64) or `DvouPanel-0.9.7-arm64.zip` into a writable folder and run `DvouPanel.exe`. Keep `lang`, `README-en.md`, and `README-cz.md` alongside it for localization and F1 help.
+- **Install for this user.** Download and run `DvouPanel-Setup-0.9.8.exe` for x64 or `DvouPanel-Setup-0.9.8-arm64.exe` for ARM64. Runtime testing on Windows ARM64 is pending. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
+- **Run without installing.** Extract `DvouPanel-0.9.8.zip` (x64) or `DvouPanel-0.9.8-arm64.zip` into a writable folder and run `DvouPanel.exe`. Keep `lang`, `README-en.md`, and `README-cz.md` alongside it for localization and F1 help.
 
 ## Locations and tabs
 
@@ -63,6 +63,8 @@ Choose **Registry** in **Locations…** in either pane. Open one of the Windows 
 | Right-click a file or folder | Open the Windows context menu. |
 
 For **F5** and **F6**, open a filesystem folder in the destination pane and select the source items. The confirmation shows the source, destination, and item count. **OK** has focus, so Enter adds the transfer to the queue. Transfers run in order in the background, including extraction when copying files from an open ZIP archive. You can continue working in either pane and confirm additional transfers. The queue opens automatically when you add a transfer while another is active or waiting. You can also open **Tools → Transfer queue…** to see running and waiting transfers or remove waiting ones. Windows handles progress, cancellation of the active transfer, and name conflicts.
+
+In the **F5** confirmation, **Overwrite older files only** copies missing files and replaces existing files only when the source has a later modification time. The destination file is kept when the timestamps match. Windows may still ask to confirm a folder merge.
 
 The command line at the bottom runs commands in the active pane's folder. For example, `powershell` starts PowerShell at that location. For a network path, Windows Command Prompt temporarily maps a drive.
 

@@ -1,11 +1,11 @@
-# DvouPanel 0.9.7
+# DvouPanel 0.9.8
 
 DvouPanel je dvoupanelový správce souborů pro Windows 10 od verze 1703 a Windows 11 na x64. Pro Windows na ARM je k dispozici experimentální nativní sestavení ARM64. Oba panely používají systémový seznam souborů a mají vlastní záložky. Při prvním spuštění se vlevo otevřou Dokumenty a vpravo Stažené soubory. Aktivní panel má zvýrazněný rámeček.
 
 ## Instalace a spuštění
 
-- **Instalace pro aktuálního uživatele.** Z vydání si stáhněte a spusťte `DvouPanel-Setup-0.9.7.exe` pro x64 nebo `DvouPanel-Setup-0.9.7-arm64.exe` pro ARM64. Spuštění na Windows ARM64 zatím nebylo ověřeno. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
-- **Přenosná verze.** Rozbalte `DvouPanel-0.9.7.zip` (x64) nebo `DvouPanel-0.9.7-arm64.zip` do složky s právem zápisu a spusťte `DvouPanel.exe`. Vedle programu ponechte složku `lang` a soubory `README-cz.md` a `README-en.md` pro překlady a nápovědu pod F1.
+- **Instalace pro aktuálního uživatele.** Z vydání si stáhněte a spusťte `DvouPanel-Setup-0.9.8.exe` pro x64 nebo `DvouPanel-Setup-0.9.8-arm64.exe` pro ARM64. Spuštění na Windows ARM64 zatím nebylo ověřeno. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
+- **Přenosná verze.** Rozbalte `DvouPanel-0.9.8.zip` (x64) nebo `DvouPanel-0.9.8-arm64.zip` do složky s právem zápisu a spusťte `DvouPanel.exe`. Vedle programu ponechte složku `lang` a soubory `README-cz.md` a `README-en.md` pro překlady a nápovědu pod F1.
 
 ## Umístění a záložky
 
@@ -40,6 +40,8 @@ V nabídce **Umístění…** v kterémkoli panelu vyberte **Registry**. Otevře
 3. Stiskněte **F5** pro kopírování nebo **F6** pro přesun. Dialog ukáže zdrojovou a cílovou složku a počet vybraných položek. Klávesou Enter potvrdíte předvolené **OK** a přidáte přenos do fronty. **Storno** operaci zruší. Při kolizi názvů zobrazí možnosti systém Windows.
 
 Přenosy probíhají na pozadí v pořadí zadání. To platí i pro rozbalování při kopírování souborů z otevřeného ZIPu. V obou panelech můžete dál pracovat a zadávat další přenosy. Pokud už přenos probíhá nebo čeká, po přidání dalšího se fronta otevře a fokus zůstane v panelu. Frontu lze otevřít také ručně přes **Nástroje → Fronta přenosů…**. Ukáže probíhající i čekající operace a umožní čekající položky odebrat. Aktivní přenos lze zrušit v okně průběhu systému Windows.
+
+V potvrzení kopírování přes **F5** volba **Přepsat pouze starší soubory** zkopíruje chybějící soubory a existující přepíše jen tehdy, když má zdroj novější datum změny. Při shodném čase zůstane cílový soubor zachován. Windows může požádat o potvrzení sloučení složek.
 
 | Ovládání | Akce |
 |---|---|

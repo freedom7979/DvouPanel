@@ -438,3 +438,4 @@ Remove from queue	Odebrat z fronty
 No transfers in the queue.	Fronta přenosů je prázdná.
 Cancel active transfers in the Windows progress window.	Probíhající přenos zrušíte v okně průběhu systému Windows.
 Could not open the transfer queue.	Frontu přenosů se nepodařilo otevřít.
+Overwrite older files only	Přepsat pouze starší soubory
