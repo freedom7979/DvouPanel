@@ -439,3 +439,11 @@ No transfers in the queue.	Fronta přenosů je prázdná.
 Cancel active transfers in the Windows progress window.	Probíhající přenos zrušíte v okně průběhu systému Windows.
 Could not open the transfer queue.	Frontu přenosů se nepodařilo otevřít.
 Overwrite older files only	Přepsat pouze starší soubory
+Command line history	Historie příkazového řádku
+Command line history (Alt+Down)	Historie příkazového řádku (Alt+šipka dolů)
+Insert into command line	Vložit do příkazového řádku
+Remove from history	Odebrat z historie
+Could not save the command history.	Historii příkazového řádku se nepodařilo uložit.
+Date modified	Datum změny
+Extension	Přípona
+Name or mask	Název nebo maska

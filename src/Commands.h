@@ -4,6 +4,7 @@ namespace Commands {
 enum Command {
     NavRoot = 100, NavUp = 102, Address = 104, Locations, Tabs, TabPlus, FilterField, FilterClose,
     Copy = 201, Move, CommandField, ToolbarControl, ToolbarMore,
+    CommandHistoryButton = 206,
     AddTab = 301, CloseTab, NextTab, PreviousTab, LocationsLeft, LocationsRight,
     OpenSettings, Exit, AddFavorite, SwitchPane, Refresh, FocusAddress, Back, Forward, Up,
     ThisPC, OpenAddress, Root, ViewFile, EditFile, NewFolder, RemoveFiles, RemovePermanently,

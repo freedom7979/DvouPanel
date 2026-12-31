@@ -8,6 +8,7 @@
 
 inline constexpr UINT PathBarNavigate = static_cast<UINT>(-900);
 inline constexpr UINT PathBarRecent = static_cast<UINT>(-901);
+inline constexpr UINT PathBarOpenOtherTab = static_cast<UINT>(-902);
 
 struct PathBarNavigation {
     NMHDR hdr;
@@ -59,8 +60,8 @@ private:
     int Px(int units) const { return MulDiv(units, dpi_, USER_DEFAULT_SCREEN_DPI); }
     int HitTest(POINT point) const;
     void CancelClick();
-    void Activate(int box);
-    void NotifyNavigation(int segment) const;
+    void Activate(int box, UINT action = PathBarNavigate);
+    void NotifyNavigation(int segment, UINT action) const;
 
     HWND bar_ = nullptr, edit_ = nullptr, recent_ = nullptr, recentHost_ = nullptr;
     HFONT font_ = nullptr; // Owned by the main window.
@@ -70,6 +71,6 @@ private:
     std::wstring parsingPath_, displayPath_;
     std::vector<Segment> segments_;
     std::vector<Box> boxes_;
-    int pressed_ = -1, pending_ = -1, hovered_ = -1, focused_ = -1;
+    int pressed_ = -1, middlePressed_ = -1, pending_ = -1, hovered_ = -1, focused_ = -1;
     bool editing_ = false, trackingMouse_ = false, active_ = false;
 };

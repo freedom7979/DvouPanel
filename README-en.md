@@ -1,21 +1,21 @@
-# DvouPanel 0.9.8
+# DvouPanel 0.9.11
 
 DvouPanel is a dual-pane file manager for Windows 10 version 1703 or later and Windows 11 on x64. An experimental native ARM64 build is available for Windows on Arm. Both panes use the Windows Shell file view, with independent tabs and keyboard shortcuts for working between panes. The first run opens Documents on the left and Downloads on the right. A highlighted frame identifies the active pane.
 
 ## Installing and running
 
-- **Install for this user.** Download and run `DvouPanel-Setup-0.9.8.exe` for x64 or `DvouPanel-Setup-0.9.8-arm64.exe` for ARM64. Runtime testing on Windows ARM64 is pending. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
-- **Run without installing.** Extract `DvouPanel-0.9.8.zip` (x64) or `DvouPanel-0.9.8-arm64.zip` into a writable folder and run `DvouPanel.exe`. Keep `lang`, `README-en.md`, and `README-cz.md` alongside it for localization and F1 help.
+- **Install for this user.** Download and run `DvouPanel-Setup-0.9.11.exe` for x64 or `DvouPanel-Setup-0.9.11-arm64.exe` for ARM64. Runtime testing on Windows ARM64 is pending. The default folder is `%LOCALAPPDATA%\Programs\DvouPanel`. Open **DvouPanel** from the Start menu afterward. You can uninstall it from **Settings → Apps → Installed apps**. Installing a newer version in the same folder preserves the settings file and its location.
+- **Run without installing.** Extract `DvouPanel-0.9.11.zip` (x64) or `DvouPanel-0.9.11-arm64.zip` into a writable folder and run `DvouPanel.exe`. Keep `lang`, `README-en.md`, and `README-cz.md` alongside it for localization and F1 help.
 
 ## Locations and tabs
 
-The **Locations…** list in each pane shows **This PC**, drives, **Network**, **Recycle Bin**, standard folders, your favorites, and folders available through Explorer's Quick Access. Favorite and Quick Access labels appear after the folder name. **Alt+F1** opens the left list and **Alt+F2** opens the right list. Press Enter to open the selected location. Selecting a drive already open in the opposite pane opens the same folder. Selecting another drive opens its root. **Go → This PC** opens the drives overview in the active pane.
+The **Locations…** list starts with **This PC**, followed by drives in letter order, available OneDrive sync roots, and phone locations that Windows exposes to File Explorer through CrossDevice. Favorites and pinned Quick Access folders share one group sorted by folder name. Other locations appear alphabetically at the end. **Alt+F1** opens the left list and **Alt+F2** opens the right list. With the list open, type part of a name to highlight a match, with or without accents, then press **Enter** to open it. **Backspace** shortens the search and **Esc** closes the list. Selecting a drive already open in the opposite pane opens the same folder. Selecting another drive opens its root. **Go → This PC** opens the drives overview in the active pane.
 
 Each pane has its own tabs. Use **+** or **Ctrl+T** to add a tab at the current folder. Drag a tab to reorder it. Middle-click or press **Ctrl+W** to close a tab while keeping at least one open in the pane. Each tab has its own navigation history.
 
 In dark mode, tabs have top and side borders, and the selected tab is highlighted.
 
-The current path appears directly below the tabs. Point at a folder name to underline it, then click a parent folder to open it. If the whole path does not fit, use **…** to see the hidden parts. Click the empty area, double-click the path, or press **Ctrl+L** to edit it. Press Enter to open the path or Esc to leave editing.
+The current path appears directly below the tabs. Point at a folder name to underline it, then click a parent folder to open it. If the whole path does not fit, use **…** to see the hidden parts. Click the empty area, double-click the path, or press **Ctrl+L** to edit it. Press Enter to open the path or Esc to leave editing. Middle-click a path segment to open it in a new tab in the opposite pane. When you confirm a pasted path, DvouPanel strips enclosing quotes, normalizes separators, and expands existing environment variables such as `%USERNAME%` or `[USERNAME]`.
 
 **Ctrl+Shift+O** opens the selected folder in the opposite pane. If a single folder is not selected, it opens the current folder.
 
@@ -68,7 +68,7 @@ In the **F5** confirmation, **Overwrite older files only** copies missing files 
 
 The command line at the bottom runs commands in the active pane's folder. For example, `powershell` starts PowerShell at that location. For a network path, Windows Command Prompt temporarily maps a drive.
 
-Press Up or Down in the command line to browse its history, or use **Go → Command line history…**. The chosen command is placed in the input field. Press Enter to run it. Command history and recent folders are saved in the settings file.
+Press Up or Down in the command line to browse its history. Open the list with the arrow on the right, with **Alt+Down** in the command field, or via **Go → Command line history…**. Press Enter or double-click a command in the list to insert it. Press Enter in the command field to run it. Select a command and click **Remove from history** or press **Delete** in the list to remove that entry. Command history and recent folders are saved in the settings file.
 
 ## Selecting items
 
@@ -88,7 +88,7 @@ Use the **Select** menu to work with items in the active pane. To select a group
 
 ## Search, compare, and synchronize
 
-Open **Tools → Find…** and search for a full or partial filename or for text in files. You can change the starting folder and continue using the main window while the search includes its subfolders. Use **Stop** to interrupt it. Content search supports UTF-8, UTF-16 with a byte order mark, and the system encoding, up to 16 MiB per file. **F3** previews a result and highlights the first match for a content search. **F4** uses your configured editor. **Go to file** opens the result's folder in the active pane and selects the file. Markdown files have a formatted preview and a source view.
+Open **Tools → Find…** and search for a full or partial filename or for text in files. Filename masks support `*` and `?`. Use `cs*.jpg` for JPG filenames beginning with `cs`, or `*cs*.jpg` to find `cs` anywhere in the filename. The **Extension** field narrows name or content searches, for example to `jpg; png`. Results also show the modification date and the extension. You can change the starting folder and continue using the main window while the search includes its subfolders. Use **Stop** to interrupt it. Content search supports UTF-8, UTF-16 with a byte order mark, and the system encoding, up to 16 MiB per file. **F3** previews a result and highlights the first match for a content search. **F4** uses your configured editor. **Go to file** opens the result's folder in the active pane and selects the file. Markdown files have a formatted preview and a source view.
 
 **Compare file contents** opens two files side by side and highlights textual differences. You can select two files in one pane, select one in each pane, or let DvouPanel find a same-named counterpart in the other pane. The editors scroll together. Use **Previous difference** and **Next difference** to jump between changes. Turn on **Edit mode** to edit either file or copy the current line to the corresponding position on the other side. Save each changed side using its own Save button. Binary files and files beyond the text preview limit are compared byte by byte.
 

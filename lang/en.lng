@@ -439,3 +439,11 @@ No transfers in the queue.	No transfers in the queue.
 Cancel active transfers in the Windows progress window.	Cancel active transfers in the Windows progress window.
 Could not open the transfer queue.	Could not open the transfer queue.
 Overwrite older files only	Overwrite older files only
+Command line history	Command line history
+Command line history (Alt+Down)	Command line history (Alt+Down)
+Insert into command line	Insert into command line
+Remove from history	Remove from history
+Could not save the command history.	Could not save the command history.
+Date modified	Date modified
+Extension	Extension
+Name or mask	Name or mask

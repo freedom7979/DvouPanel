@@ -1,13 +1,16 @@
 #include "Appearance.h"
+#include "CommandHistoryDialog.h"
 #include "CommandLine.h"
 #include "CommandToolbar.h"
 #include "Commands.h"
 #include "Compare.h"
 #include "EditorFont.h"
+#include "EnteredPath.h"
 #include "FileActions.h"
 #include "FolderViews.h"
 #include "History.h"
 #include "Localize.h"
+#include "LocationInput.h"
 #include "MenuAppearance.h"
 #include "PanelClipboard.h"
 #include "PanelCompare.h"
@@ -523,6 +526,7 @@ struct Side {
     bool settingFilterText = false;
     std::array<HWND, 2> navigation{};
     std::vector<Place> places;
+    LocationInput locationInput;
     RECT viewBounds{};
 };
 
@@ -614,6 +618,10 @@ public:
             }
             if (ctrl && !alt && !shift && key == 'S') {
                 if (!repeat) RunCommand(OpenNameFilter);
+                return true;
+            }
+            if ((inCommand || focused == commandHistoryButton_) && alt && !ctrl && !shift && key == VK_DOWN) {
+                if (!repeat) RunCommand(CommandHistory);
                 return true;
             }
             if (inCommand && !ctrl && !alt && !shift && (key == VK_UP || key == VK_DOWN)) {
@@ -797,7 +805,7 @@ private:
     Settings settings_;
     HWND window_ = nullptr;
     std::array<Side, 2> sides_;
-    HWND command_ = nullptr, tooltip_ = nullptr;
+    HWND command_ = nullptr, commandHistoryButton_ = nullptr, tooltip_ = nullptr;
     HFONT font_ = nullptr;
     MenuAppearance menuAppearance_;
     CommandToolbar toolbar_;
@@ -888,6 +896,7 @@ private:
                                TCS_FOCUSNEVER, Tabs + i * 10);
             side.plus = Control(WC_BUTTONW, L"+", WS_TABSTOP | BS_OWNERDRAW, TabPlus + i * 10);
             if (!side.locations || !side.tabs || !side.plus ||
+                !side.locationInput.Attach(side.locations, side.places) ||
                 !side.pathBar.Create(window_, GetModuleHandleW(nullptr), Address + i * 10,
                                      L10n(L"Recent folders"))) return false;
             AddTooltip(side.pathBar.RecentButton(), L10n(L"Recent folders"));
@@ -905,13 +914,16 @@ private:
             AddTooltip(side.plus, L10n(L"New tab (Ctrl+T)"));
             SendMessageW(side.pathBar.Edit(), EM_SETCUEBANNER, FALSE,
                          reinterpret_cast<LPARAM>(L10n(L"Folder path")));
-            SendMessageW(side.locations, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L10n(L"Locations…")));
-            SendMessageW(side.locations, CB_SETCURSEL, 0, 0);
+            SendMessageW(side.locations, CB_SETCUEBANNER, 0, reinterpret_cast<LPARAM>(L10n(L"Locations…")));
             for (size_t j = 0; j < side.folders.size(); ++j) UpdateTabLabel(i, j, true);
             TabCtrl_SetCurSel(side.tabs, static_cast<int>(side.selected));
         }
         command_ = Control(WC_EDITW, L"", WS_TABSTOP | ES_AUTOHSCROLL, CommandField, WS_EX_CLIENTEDGE);
-        if (!command_) return false;
+        commandHistoryButton_ = Control(WC_BUTTONW, L10n(L"Command line history"), WS_TABSTOP | BS_OWNERDRAW,
+                                        CommandHistoryButton);
+        if (!command_ || !commandHistoryButton_) return false;
+        EnableWindow(commandHistoryButton_, !settings_.commandHistory.empty());
+        AddTooltip(commandHistoryButton_, L10n(L"Command line history (Alt+Down)"));
         toolbar_.Show(window_, settings_.showToolbar, settings_.showToolbarCaptions, settings_.toolbarCommands);
         SendMessageW(command_, EM_SETLIMITTEXT, 8000, 0);
         SendMessageW(command_, EM_SETCUEBANNER, TRUE,
@@ -982,7 +994,9 @@ private:
             side.viewBounds = {left + 1, top, right - 1, std::max(top + 1, commandY - gap)};
             SizeHost(side);
         }
-        MoveWindow(command_, pad, commandY, std::max(1, static_cast<int>(area.right) - 2 * pad), row, TRUE);
+        const int historyX = static_cast<int>(area.right) - pad - row;
+        MoveWindow(command_, pad, commandY, std::max(1, historyX - gap - pad), row, TRUE);
+        MoveWindow(commandHistoryButton_, historyX, commandY, row, row, TRUE);
         SendMessageW(command_, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN,
                      MAKELPARAM(Px(5), Px(5)));
         InvalidateRect(window_, nullptr, TRUE);
@@ -1106,16 +1120,16 @@ private:
         return true;
     }
 
-    void NewTab(int i) {
+    void NewTab(int i, const std::wstring& path, bool focus = true) {
         Side& side = sides_[i];
         const size_t index = side.folders.size();
         if (index >= MaximumTabs) {
             Info(L10n(L"A pane can hold up to 100 tabs."));
             return;
         }
-        side.folders.push_back(std::make_unique<FolderTab>(side.Current().path));
+        side.folders.push_back(std::make_unique<FolderTab>(path));
         UpdateTabLabel(i, index, true);
-        if (!SelectTab(i, index)) {
+        if (!SelectTab(i, index, focus)) {
             TabCtrl_DeleteItem(side.tabs, static_cast<int>(index));
             side.folders.pop_back();
         }
@@ -1210,16 +1224,16 @@ private:
 
     void FillLocations(int i) {
         Side& side = sides_[i];
+        side.locationInput.Reset();
         side.places = BuildPlaces(settings_.favorites);
         SendMessageW(side.locations, CB_RESETCONTENT, 0, 0);
-        SendMessageW(side.locations, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L10n(L"Locations…")));
         for (size_t index = 0; index < side.places.size(); ++index) {
             const auto& place = side.places[index];
             const LRESULT item = SendMessageW(side.locations, CB_ADDSTRING, 0,
                                                reinterpret_cast<LPARAM>(place.name.c_str()));
             if (item >= 0) SendMessageW(side.locations, CB_SETITEMDATA, item, index);
         }
-        SendMessageW(side.locations, CB_SETCURSEL, 0, 0);
+        SendMessageW(side.locations, CB_SETCURSEL, CB_ERR, 0);
     }
 
     void OpenLocations(int i) {
@@ -1708,7 +1722,7 @@ private:
         result = RunFolderCommand(directory, text);
         if (FAILED(result)) Error(L10n(L"Could not run the command."), result);
         else if (result == S_OK) {
-            RememberCommand(settings_.commandHistory, text);
+            if (RememberCommand(settings_.commandHistory, text)) EnableWindow(commandHistoryButton_, TRUE);
             SetWindowTextW(command_, L"");
         }
     }
@@ -1733,7 +1747,27 @@ private:
         SendMessageW(command_, EM_SETSEL, text.size(), text.size());
     }
 
-    std::wstring ChooseHistory(HWND anchor, std::vector<std::wstring> values, UINT alignment) {
+    void ShowCommandHistory() {
+        auto& history = settings_.commandHistory;
+        if (history.empty()) return;
+        const auto count = history.size();
+        const bool fromButton = GetFocus() == commandHistoryButton_;
+        operating_ = true;
+        const auto text = ShowCommandHistoryDialog(window_, commandHistoryButton_, history, WindowText(command_));
+        operating_ = false;
+        if (history.size() != count) {
+            ResetCommandHistoryStep();
+            EnableWindow(commandHistoryButton_, !history.empty());
+            const HRESULT result = SaveSettings(Snapshot());
+            if (FAILED(result)) Error(L10n(L"Could not save the command history."), result);
+        }
+        if (!text.empty() || fromButton) SetFocus(command_);
+        if (text.empty()) return;
+        SetWindowTextW(command_, text.c_str());
+        SendMessageW(command_, EM_SETSEL, text.size(), text.size());
+    }
+
+    std::wstring ChooseRecentFolder(HWND anchor, std::vector<std::wstring> values) {
         if (values.empty()) return {};
         HMENU menu = CreatePopupMenu();
         if (!menu) return {};
@@ -1749,9 +1783,8 @@ private:
         }
         RECT bounds{};
         GetWindowRect(anchor, &bounds);
-        const auto choice = static_cast<UINT>(TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | alignment,
-            (alignment & TPM_RIGHTALIGN) ? bounds.right : bounds.left,
-            (alignment & TPM_BOTTOMALIGN) ? bounds.top : bounds.bottom, window_, nullptr));
+        const auto choice = static_cast<UINT>(TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTALIGN,
+            bounds.right, bounds.bottom, window_, nullptr));
         DestroyMenu(menu);
         return choice && choice <= values.size() ? std::move(values[choice - 1]) : std::wstring{};
     }
@@ -1764,7 +1797,7 @@ private:
         auto& side = sides_[i];
         if (operating_ || side.Current().Busy() || settings_.recentFolders.empty()) return;
         SetActive(i);
-        const auto folder = ChooseHistory(side.pathBar.RecentButton(), settings_.recentFolders, TPM_RIGHTALIGN);
+        const auto folder = ChooseRecentFolder(side.pathBar.RecentButton(), settings_.recentFolders);
         if (!folder.empty()) NavigatePath(i, folder, false);
     }
 
@@ -2105,26 +2138,22 @@ private:
         case Back: case Forward: case Up: case ThisPC: case Root: Navigate(active_, command); break;
         case Copy: case Move: RunTransfer(command == Move); break;
         case OpenTransferQueue: ShowTransferQueueView(window_, transferQueue_); break;
-        case AddTab: NewTab(active_); break;
+        case AddTab: NewTab(active_, side.Current().path); break;
         case CloseTab: RemoveTab(active_, side.selected); break;
         case NextTab: case PreviousTab: StepTab(command == PreviousTab); break;
         case LocationsLeft: case LocationsRight: OpenLocations(command == LocationsRight ? 1 : 0); break;
         case SwitchPane: FocusSide(1 - active_); break;
         case FocusAddress: side.pathBar.BeginEdit(true); break;
-        case OpenAddress: NavigatePath(active_, WindowText(side.pathBar.Edit()), true); break;
+        case OpenAddress: {
+            const auto path = NormalizeEnteredPath(WindowText(side.pathBar.Edit()));
+            if (!path.empty()) NavigatePath(active_, path, true);
+            break;
+        }
         case FocusCommand: if (side.Current().HasFileView()) SetFocus(command_); break;
         case ExecuteCommand: LaunchCommand(); break;
         case OpenInOtherPane: OpenFolderInOtherPane(); break;
         case RecentFolders: ShowRecentFolders(active_); break;
-        case CommandHistory: {
-            const auto commandText = ChooseHistory(command_, settings_.commandHistory, TPM_BOTTOMALIGN);
-            if (!commandText.empty()) {
-                SetFocus(command_);
-                SetWindowTextW(command_, commandText.c_str());
-                SendMessageW(command_, EM_SETSEL, commandText.size(), commandText.size());
-            }
-            break;
-        }
+        case CommandHistory: ShowCommandHistory(); break;
         case OpenNameFilter: OpenFilter(); break;
         case ClearNameFilter: ClearFilter(active_); break;
         case InsertCommandPath: InsertPathInCommand(); break;
@@ -2252,6 +2281,10 @@ private:
         case WM_DRAWITEM: {
             const auto& draw = *reinterpret_cast<const DRAWITEMSTRUCT*>(l);
             if (draw.CtlType == ODT_BUTTON) {
+                if (commandHistoryButton_ == draw.hwndItem) {
+                    DrawPaneButton(draw, dpi_, PaneButtonGlyph::DownArrow);
+                    return TRUE;
+                }
                 for (const auto& side : sides_) {
                     if (side.plus == draw.hwndItem || side.navigation[0] == draw.hwndItem ||
                         side.navigation[1] == draw.hwndItem) {
@@ -2345,6 +2378,10 @@ private:
                 if (event == EN_CHANGE && !choosingHistory_) ResetCommandHistoryStep();
                 return 0;
             }
+            if (id == CommandHistoryButton && event == BN_CLICKED) {
+                RunCommand(CommandHistory);
+                return 0;
+            }
             for (int i = 0; i < 2; ++i) {
                 Side& side = sides_[i];
                 const int command = id - i * 10;
@@ -2374,9 +2411,13 @@ private:
                         FillLocations(i);
                     } else if (event == CBN_SELENDOK) {
                         const LRESULT item = SendMessageW(side.locations, CB_GETCURSEL, 0, 0);
-                        if (item > 0)
+                        if (item != CB_ERR)
                             PostMessageW(window_, locationChosen, i,
                                          SendMessageW(side.locations, CB_GETITEMDATA, item, 0));
+                    } else if (event == CBN_SELENDCANCEL) {
+                        SendMessageW(side.locations, CB_SETCURSEL, CB_ERR, 0);
+                    } else if (event == CBN_CLOSEUP) {
+                        side.locationInput.Reset();
                     }
                     return 0;
                 }
@@ -2386,7 +2427,7 @@ private:
                 }
                 if (event == BN_CLICKED && command == TabPlus) {
                     SetActive(i);
-                    NewTab(i);
+                    NewTab(i, side.Current().path);
                     return 0;
                 }
             }
@@ -2422,13 +2463,17 @@ private:
                     }
                 }
             }
-            if (!operating_ && (notice->code == PathBarNavigate || notice->code == PathBarRecent)) {
+            if (!operating_ && (notice->code == PathBarNavigate || notice->code == PathBarRecent ||
+                                notice->code == PathBarOpenOtherTab)) {
                 for (int i = 0; i < 2; ++i) {
                     if (notice->hwndFrom != sides_[i].pathBar.Window()) continue;
                     if (notice->code == PathBarRecent) PostMessageW(window_, recentFoldersRequested, i, 0);
                     else {
                         const auto* destination = reinterpret_cast<const PathBarNavigation*>(notice);
-                        NavigatePath(i, destination->path, false);
+                        if (notice->code == PathBarOpenOtherTab) {
+                            const int other = 1 - i;
+                            NewTab(other, destination->path, other == active_);
+                        } else NavigatePath(i, destination->path, false);
                     }
                     break;
                 }
@@ -2463,7 +2508,7 @@ private:
         case locationChosen: {
             auto& side = sides_[w];
             const auto index = static_cast<size_t>(l);
-            SendMessageW(side.locations, CB_SETCURSEL, 0, 0);
+            SendMessageW(side.locations, CB_SETCURSEL, CB_ERR, 0);
             if (index < side.places.size())
                 NavigatePath(static_cast<int>(w), LocationDestination(static_cast<int>(w), side.places[index]), false);
             return 0;

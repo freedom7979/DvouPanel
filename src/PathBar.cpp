@@ -244,6 +244,7 @@ void PathBar::BuildSegments() {
 
 void PathBar::Relayout() {
     CancelClick();
+    middlePressed_ = -1;
     pressed_ = hovered_ = -1;
     boxes_.clear();
     if (!bar_) return;
@@ -348,18 +349,19 @@ void PathBar::CancelClick() {
     pending_ = -1;
 }
 
-void PathBar::NotifyNavigation(int segment) const {
-    if (segment < 0 || static_cast<size_t>(segment + 1) >= segments_.size()) return;
+void PathBar::NotifyNavigation(int segment, UINT action) const {
+    if (segment < 0 || static_cast<size_t>(segment) >= segments_.size() ||
+        (action == PathBarNavigate && static_cast<size_t>(segment + 1) == segments_.size())) return;
     const auto destination = parsingPath_.substr(0, segments_[segment].endOffset);
-    PathBarNavigation notice{{bar_, static_cast<UINT_PTR>(editId_), PathBarNavigate}, destination.c_str()};
+    PathBarNavigation notice{{bar_, static_cast<UINT_PTR>(editId_), action}, destination.c_str()};
     SendMessageW(GetParent(bar_), WM_NOTIFY, notice.hdr.idFrom, reinterpret_cast<LPARAM>(&notice));
 }
 
-void PathBar::Activate(int index) {
+void PathBar::Activate(int index, UINT action) {
     if (index < 0 || index >= static_cast<int>(boxes_.size())) return;
     const auto& box = boxes_[index];
     if (box.segment != overflow) {
-        NotifyNavigation(box.segment);
+        NotifyNavigation(box.segment, action);
         return;
     }
     if (boxes_.size() < 2) return;
@@ -372,7 +374,7 @@ void PathBar::Activate(int index) {
     const UINT command = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_LEFTALIGN,
                                          anchor.x, anchor.y, bar_, nullptr);
     DestroyMenu(menu);
-    if (command) NotifyNavigation(static_cast<int>(command - 1));
+    if (command) NotifyNavigation(static_cast<int>(command - 1), action);
 }
 
 LRESULT CALLBACK PathBar::Procedure(HWND window, UINT msg, WPARAM w, LPARAM l) {
@@ -444,6 +446,7 @@ LRESULT PathBar::Handle(UINT msg, WPARAM w, LPARAM l) {
         InvalidateRect(bar_, nullptr, FALSE);
         return 0;
     case WM_LBUTTONDOWN:
+        if (middlePressed_ >= 0) return 0;
         SetFocus(bar_);
         focused_ = pressed_ = HitTest(mouse);
         if (pressed_ < 0) BeginEdit(true);
@@ -472,8 +475,22 @@ LRESULT PathBar::Handle(UINT msg, WPARAM w, LPARAM l) {
         if (GetCapture() == bar_) ReleaseCapture();
         BeginEdit(true);
         return 0;
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONDBLCLK:
+        if (pressed_ >= 0) return 0;
+        CancelClick();
+        middlePressed_ = HitTest(mouse);
+        if (middlePressed_ >= 0) SetCapture(bar_);
+        return 0;
+    case WM_MBUTTONUP: {
+        if (pressed_ >= 0) return 0;
+        const int pressed = std::exchange(middlePressed_, -1);
+        if (GetCapture() == bar_) ReleaseCapture();
+        if (pressed >= 0 && pressed == HitTest(mouse)) Activate(pressed, PathBarOpenOtherTab);
+        return 0;
+    }
     case WM_CAPTURECHANGED:
-        pressed_ = -1;
+        pressed_ = middlePressed_ = -1;
         InvalidateRect(bar_, nullptr, FALSE);
         return 0;
     case WM_MOUSEMOVE: {

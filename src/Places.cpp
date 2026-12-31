@@ -1,6 +1,7 @@
 #include "Places.h"
 #include "Localize.h"
 #include "Registry.h"
+#include "ShellLocations.h"
 
 #include <windows.h>
 #include <shlobj.h>
@@ -26,6 +27,11 @@ struct FreeShellString {
 template<class T> using ShellPtr = std::unique_ptr<T, Release>;
 using ShellString = std::unique_ptr<wchar_t, FreeShellString>;
 
+struct LabeledPlace {
+    Place place;
+    PCWSTR suffix;
+};
+
 std::wstring_view WithoutTrailingSeparators(std::wstring_view path) {
     const auto last = path.find_last_not_of(L"\\/");
     return path.substr(0, last == std::wstring_view::npos ? 0 : last + 1);
@@ -39,18 +45,18 @@ bool SamePath(std::wstring_view first, std::wstring_view second) {
         == CSTR_EQUAL;
 }
 
-void Add(std::vector<Place>& places, std::wstring name, std::wstring path, bool drive = false) {
-    if (path.empty() || std::any_of(places.begin(), places.end(), [&](const Place& place) {
-            return SamePath(place.path, path);
+void Add(std::vector<LabeledPlace>& places, Place place, PCWSTR suffix = L"") {
+    if (place.path.empty() || std::any_of(places.begin(), places.end(), [&](const LabeledPlace& entry) {
+            return SamePath(entry.place.path, place.path);
         })) return;
-    places.push_back({std::move(name), std::move(path), drive});
+    places.push_back({std::move(place), suffix});
 }
 
-void AddKnownFolder(std::vector<Place>& places, REFKNOWNFOLDERID id, const wchar_t* name) {
+void AddKnownFolder(std::vector<LabeledPlace>& places, REFKNOWNFOLDERID id, PCWSTR name) {
     PWSTR rawPath = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(id, KF_FLAG_DONT_VERIFY, nullptr, &rawPath))) {
         ShellString path(rawPath);
-        Add(places, name, path.get());
+        Add(places, {name, path.get()});
     }
 }
 
@@ -65,7 +71,7 @@ bool IsPinnedFolder(IShellItem* item) {
     return SUCCEEDED(details->GetBool(PKEY_IsPinnedToNameSpaceTree, &pinned)) && pinned;
 }
 
-void AddQuickAccess(std::vector<Place>& places) {
+void AddQuickAccess(std::vector<LabeledPlace>& places) {
     IShellItem* rawFolder = nullptr;
     if (FAILED(SHCreateItemFromParsingName(quickAccess, nullptr, IID_PPV_ARGS(&rawFolder)))) return;
     ShellPtr<IShellItem> folder(rawFolder);
@@ -82,8 +88,8 @@ void AddQuickAccess(std::vector<Place>& places) {
         PWSTR rawName = nullptr;
         item->GetDisplayName(SIGDN_NORMALDISPLAY, &rawName);
         ShellString name(rawName);
-        const std::wstring displayName = name ? name.get() : FolderLabel(path.get());
-        Add(places, displayName + L10n(L" (Quick access)"), path.get());
+        auto displayName = name ? std::wstring(name.get()) : FolderLabel(path.get());
+        Add(places, {std::move(displayName), path.get()}, L10n(L" (Quick access)"));
     }
 }
 }
@@ -119,25 +125,60 @@ std::wstring FolderLabel(const std::wstring& path) {
 }
 
 std::vector<Place> BuildPlaces(const std::vector<std::wstring>& favorites) {
-    std::vector<Place> places;
-    Add(places, L10n(L"This PC"), ComputerFolder);
+    auto language = CurrentLanguageCode();
+    std::replace(language.begin(), language.end(), L'_', L'-');
+    wchar_t localeName[LOCALE_NAME_MAX_LENGTH]{};
+    const PCWSTR locale = ResolveLocaleName(language.c_str(), localeName, ARRAYSIZE(localeName))
+        ? localeName : LOCALE_NAME_USER_DEFAULT;
+    std::vector<LabeledPlace> places;
+    const auto sortFrom = [&](size_t first) {
+        std::stable_sort(places.begin() + first, places.end(), [&](const LabeledPlace& a, const LabeledPlace& b) {
+            const auto& left = a.place.name;
+            const auto& right = b.place.name;
+            const int order = CompareStringEx(locale, NORM_IGNORECASE, left.c_str(), -1,
+                                               right.c_str(), -1, nullptr, nullptr, 0);
+            return order ? order == CSTR_LESS_THAN : left < right;
+        });
+    };
+    const auto addGroup = [&](std::vector<Place> group) {
+        const auto first = places.size();
+        for (auto& place : group) Add(places, std::move(place));
+        sortFrom(first);
+    };
+
+    Add(places, {L10n(L"This PC"), ComputerFolder});
     const DWORD drives = GetLogicalDrives();
     for (unsigned index = 0; index < 26; ++index) {
         if (!(drives & (1u << index))) continue;
         const wchar_t root[]{static_cast<wchar_t>(L'A' + index), L':', L'\\', L'\0'};
-        Add(places, root, root, true);
+        Add(places, {root, root, true});
     }
-    Add(places, L10n(L"Network"), NetworkFolder);
-    Add(places, L10n(L"Recycle Bin"), RecycleBinFolder);
-    Add(places, L10n(L"Registry"), Registry::Root);
+    addGroup(DiscoverOneDriveLocations());
+    addGroup(DiscoverCrossDeviceLocations());
+
+    const auto firstPinned = places.size();
     for (const auto& path : favorites)
-        Add(places, FolderLabel(path) + L10n(L" (Favorites)"), path);
+        Add(places, {FolderLabel(path), path}, L10n(L" (Favorites)"));
     AddQuickAccess(places);
+    sortFrom(firstPinned);
+
+    const auto firstOther = places.size();
+    Add(places, {L10n(L"Network"), NetworkFolder});
+    Add(places, {L10n(L"Recycle Bin"), RecycleBinFolder});
+    Add(places, {L10n(L"Registry"), Registry::Root});
     AddKnownFolder(places, FOLDERID_Desktop, L10n(L"Desktop"));
     AddKnownFolder(places, FOLDERID_Documents, L10n(L"Documents"));
     AddKnownFolder(places, FOLDERID_Downloads, L10n(L"Downloads"));
     AddKnownFolder(places, FOLDERID_Pictures, L10n(L"Pictures"));
     AddKnownFolder(places, FOLDERID_Music, L10n(L"Music"));
     AddKnownFolder(places, FOLDERID_Videos, L10n(L"Videos"));
-    return places;
+    sortFrom(firstOther);
+
+    std::vector<Place> result;
+    result.reserve(places.size());
+    for (auto& entry : places) {
+        entry.place.name += entry.suffix;
+        result.push_back(std::move(entry.place));
+    }
+    return result;
 }

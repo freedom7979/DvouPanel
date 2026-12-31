@@ -7,6 +7,7 @@
 #include "Viewer.h"
 
 #include <commctrl.h>
+#include <shlwapi.h>
 #include <algorithm>
 #include <atomic>
 #include <memory>
@@ -17,7 +18,7 @@
 
 namespace {
 constexpr int queryId = 530, listId = 531, previewId = 532, editId = 533, modeId = 534, rootId = 535;
-constexpr int goToId = 536;
+constexpr int goToId = 536, extensionId = 537;
 constexpr UINT_PTR pollTimer = 1;
 
 struct FindHandle {
@@ -28,6 +29,7 @@ struct FindHandle {
 struct Result {
     std::wstring name;
     std::wstring folder;
+    FILETIME modified;
     bool directory;
 };
 
@@ -57,10 +59,56 @@ bool Contains(std::wstring_view text, std::wstring_view needle) {
         static_cast<int>(text.size()), needle.data(), static_cast<int>(needle.size()), TRUE) >= 0;
 }
 
+std::wstring_view Extension(std::wstring_view name) {
+    const auto dot = name.find_last_of(L'.');
+    return dot == name.npos ? std::wstring_view{} : name.substr(dot + 1);
+}
+
+std::vector<std::wstring> ParseExtensions(std::wstring_view text) {
+    std::vector<std::wstring> extensions;
+    while (!text.empty()) {
+        const auto separator = text.find(L';');
+        auto entry = text.substr(0, separator);
+        text.remove_prefix(std::min(text.size(), entry.size() + 1));
+        const auto first = entry.find_first_not_of(L" \t");
+        if (first == entry.npos) continue;
+        entry = entry.substr(first, entry.find_last_not_of(L" \t") - first + 1);
+        if (entry.rfind(L"*.", 0) == 0) entry.remove_prefix(2);
+        else if (entry.front() == L'.') entry.remove_prefix(1);
+        if (!entry.empty()) extensions.emplace_back(entry);
+    }
+    return extensions;
+}
+
+bool MatchesExtension(std::wstring_view name, const std::vector<std::wstring>& extensions) {
+    const auto extension = Extension(name);
+    return !extension.empty() && std::any_of(extensions.begin(), extensions.end(), [&](const auto& wanted) {
+        return CompareStringOrdinal(extension.data(), static_cast<int>(extension.size()),
+            wanted.c_str(), static_cast<int>(wanted.size()), TRUE) == CSTR_EQUAL;
+    });
+}
+
+void FormatModified(const FILETIME& modified, PWSTR text, int capacity) {
+    if (!text || capacity <= 0) return;
+    *text = L'\0';
+    if (!modified.dwLowDateTime && !modified.dwHighDateTime) return;
+    SYSTEMTIME utc{}, local{};
+    if (!FileTimeToSystemTime(&modified, &utc) ||
+        !SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local)) return;
+    const int length = GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, DATE_SHORTDATE, &local, nullptr,
+                                      text, capacity, nullptr);
+    if (!length) *text = L'\0';
+    if (!length || length >= capacity) return;
+    text[length - 1] = L' ';
+    if (!GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, TIME_NOSECONDS, &local, nullptr,
+                         text + length, capacity - length)) text[length - 1] = L'\0';
+}
+
 void Scan(const std::shared_ptr<SearchRun>& run, const std::wstring& root,
-          const std::wstring& needle, bool searchContents) {
+          const std::wstring& needle, const std::vector<std::wstring>& extensions, bool searchContents) {
     std::vector<Result> found;
     size_t visited = 0, skipped = 0;
+    const bool wildcard = !searchContents && needle.find_first_of(L"*?") != needle.npos;
     ULONGLONG updated = GetTickCount64();
     const auto publish = [&](bool done, bool failed) {
         std::lock_guard lock(run->mutex);
@@ -107,13 +155,16 @@ void Scan(const std::shared_ptr<SearchRun>& run, const std::wstring& root,
                 if (reparsePoint && (isDirectory || searchContents)) ++skipped;
                 ++visited;
                 bool match = false;
-                if (!searchContents) match = Contains(name, needle);
-                else if (!isDirectory && !reparsePoint) {
-                    std::wstring text;
-                    if (SUCCEEDED(LoadViewerText(Join(directory, name), text))) match = Contains(text, needle);
-                    else ++skipped;
+                if (extensions.empty() || (!isDirectory && MatchesExtension(name, extensions))) {
+                    if (wildcard) match = PathMatchSpecW(item.cFileName, needle.c_str()) != FALSE;
+                    else if (!searchContents) match = needle.empty() || Contains(name, needle);
+                    else if (!isDirectory && !reparsePoint) {
+                        std::wstring text;
+                        if (SUCCEEDED(LoadViewerText(Join(directory, name), text))) match = Contains(text, needle);
+                        else ++skipped;
+                    }
                 }
-                if (match) found.push_back({std::wstring(name), relative, isDirectory});
+                if (match) found.push_back({std::wstring(name), relative, item.ftLastWriteTime, isDirectory});
                 if (found.size() >= 128 || GetTickCount64() - updated >= 200) {
                     publish(false, false);
                     updated = GetTickCount64();
@@ -242,7 +293,8 @@ private:
     std::wstring directory_, editor_;
     SearchItemCallback goToItem_;
     HWND dialog_ = nullptr, rootLabel_ = nullptr, root_ = nullptr, mode_ = nullptr;
-    HWND query_ = nullptr, list_ = nullptr, status_ = nullptr, start_ = nullptr;
+    HWND query_ = nullptr, extensionLabel_ = nullptr, extension_ = nullptr;
+    HWND list_ = nullptr, status_ = nullptr, start_ = nullptr;
     HWND preview_ = nullptr, edit_ = nullptr, goTo_ = nullptr, close_ = nullptr;
     HFONT font_ = nullptr;
     DialogIcon icon_;
@@ -264,7 +316,8 @@ private:
     void SetFont() {
         const auto font = DialogDpi::PointFont(dpi_, 10, L"Segoe UI");
         if (!font) return;
-        for (HWND control : {rootLabel_, root_, mode_, query_, list_, status_, start_, preview_, edit_, goTo_, close_})
+        for (HWND control : {rootLabel_, root_, mode_, query_, extensionLabel_, extension_,
+                             list_, status_, start_, preview_, edit_, goTo_, close_})
             SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
         SendMessageW(mode_, CB_SETITEMHEIGHT, 0, Px(22));
         SendMessageW(mode_, CB_SETITEMHEIGHT, static_cast<WPARAM>(-1), Px(21));
@@ -283,6 +336,8 @@ private:
         root_ = Control(WC_EDITW, directory_.c_str(), WS_TABSTOP | ES_AUTOHSCROLL, rootId, WS_EX_CLIENTEDGE);
         mode_ = Control(WC_COMBOBOXW, L"", WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, modeId);
         query_ = Control(WC_EDITW, L"", WS_TABSTOP | ES_AUTOHSCROLL, queryId, WS_EX_CLIENTEDGE);
+        extensionLabel_ = Control(WC_STATICW, L10n(L"Extension"), SS_CENTERIMAGE | SS_NOPREFIX, 0);
+        extension_ = Control(WC_EDITW, L"", WS_TABSTOP | ES_AUTOHSCROLL, extensionId, WS_EX_CLIENTEDGE);
         start_ = Control(WC_BUTTONW, L10n(L"Find"), WS_TABSTOP | BS_DEFPUSHBUTTON, IDOK);
         list_ = Control(WC_LISTVIEWW, L"", WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA |
                         LVS_SINGLESEL | LVS_SHOWSELALWAYS, listId, WS_EX_CLIENTEDGE);
@@ -291,23 +346,27 @@ private:
         edit_ = Control(WC_BUTTONW, L10n(L"Edit (F4)"), WS_TABSTOP | BS_PUSHBUTTON, editId);
         goTo_ = Control(WC_BUTTONW, L10n(L"Go to file"), WS_TABSTOP | BS_PUSHBUTTON, goToId);
         close_ = Control(WC_BUTTONW, L10n(L"Close"), WS_TABSTOP | BS_PUSHBUTTON, IDCANCEL);
-        if (!rootLabel_ || !root_ || !mode_ || !query_ || !start_ || !list_ ||
+        if (!rootLabel_ || !root_ || !mode_ || !query_ || !extensionLabel_ || !extension_ || !start_ || !list_ ||
             !status_ || !preview_ || !edit_ || !goTo_ || !close_) return false;
         SetFont();
         SendMessageW(root_, EM_SETLIMITTEXT, 32767, 0);
         SendMessageW(query_, EM_SETLIMITTEXT, 1023, 0);
+        SendMessageW(extension_, EM_SETLIMITTEXT, 1023, 0);
+        SendMessageW(extension_, EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>(L"jpg; png"));
         SendMessageW(mode_, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L10n(L"By name")));
         SendMessageW(mode_, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L10n(L"File contents")));
         SendMessageW(mode_, CB_SETCURSEL, 0, 0);
         SetQueryCue();
-        ListView_SetExtendedListViewStyle(list_, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+        ListView_SetExtendedListViewStyle(list_, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_LABELTIP);
+        const PCWSTR captions[]{L10n(L"Name"), L10n(L"Folder"), L10n(L"Date modified"), L10n(L"Extension")};
+        constexpr int widths[]{220, 180, 155, 90};
         LVCOLUMNW column{};
         column.mask = LVCF_TEXT | LVCF_WIDTH;
-        column.cx = Px(225);
-        column.pszText = const_cast<PWSTR>(L10n(L"Name"));
-        ListView_InsertColumn(list_, 0, &column);
-        column.pszText = const_cast<PWSTR>(L10n(L"Folder"));
-        ListView_InsertColumn(list_, 1, &column);
+        for (size_t i = 0; i < ARRAYSIZE(captions); ++i) {
+            column.cx = Px(widths[i]);
+            column.pszText = const_cast<PWSTR>(captions[i]);
+            ListView_InsertColumn(list_, static_cast<int>(i), &column);
+        }
         EnableWindow(preview_, FALSE);
         EnableWindow(edit_, FALSE);
         EnableWindow(goTo_, FALSE);
@@ -320,7 +379,7 @@ private:
     void SetQueryCue() const {
         const bool contents = SendMessageW(mode_, CB_GETCURSEL, 0, 0) == 1;
         SendMessageW(query_, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(
-            contents ? L10n(L"Search text") : L10n(L"Full or partial name")));
+            contents ? L10n(L"Search text") : L10n(L"Name or mask")));
     }
 
     void Layout() const {
@@ -332,12 +391,23 @@ private:
         MoveWindow(rootLabel_, edge, edge, Px(48), row, TRUE);
         MoveWindow(root_, edge + Px(51), edge, width - Px(51), row, TRUE);
         const int queryY = edge + row + Px(4);
+        const int queryX = edge * 2 + modeWidth;
+        const int extensionWidth = Px(95), extensionLabelWidth = Px(75);
+        const int startX = edge + width - button;
+        const int extensionX = startX - edge - extensionWidth;
+        const int extensionLabelX = extensionX - extensionLabelWidth;
         MoveWindow(mode_, edge, queryY, modeWidth, Px(130), TRUE);
-        MoveWindow(query_, edge * 2 + modeWidth, queryY, width - modeWidth - button - 2 * edge, row, TRUE);
-        MoveWindow(start_, edge + width - button, queryY, button, row, TRUE);
+        MoveWindow(query_, queryX, queryY, std::max(1, extensionLabelX - edge - queryX), row, TRUE);
+        MoveWindow(extensionLabel_, extensionLabelX, queryY, extensionLabelWidth, row, TRUE);
+        MoveWindow(extension_, extensionX, queryY, extensionWidth, row, TRUE);
+        MoveWindow(start_, startX, queryY, button, row, TRUE);
         const int listY = queryY + row + edge;
         MoveWindow(list_, edge, listY, width, std::max(1, footer - edge - listY), TRUE);
-        ListView_SetColumnWidth(list_, 1, LVSCW_AUTOSIZE_USEHEADER);
+        RECT listArea{};
+        GetClientRect(list_, &listArea);
+        const int fixedColumns = ListView_GetColumnWidth(list_, 0) + ListView_GetColumnWidth(list_, 2) +
+            ListView_GetColumnWidth(list_, 3);
+        ListView_SetColumnWidth(list_, 1, std::max(Px(130), static_cast<int>(listArea.right) - fixedColumns));
         const int closeX = edge + width - button;
         const int editX = closeX - button - edge;
         const int previewX = editX - button - edge;
@@ -382,7 +452,9 @@ private:
             return;
         }
         const auto needle = ReadText(query_);
-        if (needle.empty()) {
+        auto extensions = ParseExtensions(ReadText(extension_));
+        const bool searchContents = SendMessageW(mode_, CB_GETCURSEL, 0, 0) == 1;
+        if (needle.empty() && (searchContents || extensions.empty())) {
             SetFocus(query_);
             return;
         }
@@ -392,7 +464,7 @@ private:
             return;
         }
         currentNeedle_ = needle;
-        currentContents_ = SendMessageW(mode_, CB_GETCURSEL, 0, 0) == 1;
+        currentContents_ = searchContents;
         results_.clear();
         ListView_SetItemCountEx(list_, 0, 0);
         EnableWindow(preview_, FALSE);
@@ -405,13 +477,14 @@ private:
             EnableWindow(root_, FALSE);
             EnableWindow(mode_, FALSE);
             EnableWindow(query_, FALSE);
+            EnableWindow(extension_, FALSE);
             if (!SetTimer(dialog_, pollTimer, 100, nullptr)) {
                 run_->done = true;
                 run_->failed = true;
                 Poll();
                 return;
             }
-            std::thread(Scan, run_, currentDirectory_, currentNeedle_, currentContents_).detach();
+            std::thread(Scan, run_, currentDirectory_, currentNeedle_, std::move(extensions), currentContents_).detach();
         } catch (...) {
             if (run_) {
                 run_->done = true;
@@ -454,6 +527,7 @@ private:
         EnableWindow(root_, TRUE);
         EnableWindow(mode_, TRUE);
         EnableWindow(query_, TRUE);
+        EnableWindow(extension_, TRUE);
     }
 
     INT_PTR Handle(UINT msg, WPARAM w, LPARAM l) {
@@ -483,8 +557,16 @@ private:
                 if ((item.mask & LVIF_TEXT) && item.iItem >= 0 &&
                     static_cast<size_t>(item.iItem) < results_.size()) {
                     auto& result = results_[item.iItem];
-                    item.pszText = item.iSubItem == 0 ? result.name.data() :
-                        result.folder.empty() ? const_cast<PWSTR>(L".") : result.folder.data();
+                    switch (item.iSubItem) {
+                    case 0: item.pszText = result.name.data(); break;
+                    case 1: item.pszText = result.folder.empty() ? const_cast<PWSTR>(L".") : result.folder.data(); break;
+                    case 2: FormatModified(result.modified, item.pszText, item.cchTextMax); break;
+                    case 3: {
+                        const auto extension = result.directory ? std::wstring_view{} : Extension(result.name);
+                        item.pszText = const_cast<PWSTR>(extension.empty() ? L"" : extension.data());
+                        break;
+                    }
+                    }
                 }
             } else if (header->code == LVN_ITEMCHANGED || header->code == LVN_ODSTATECHANGED) {
                 const auto* selection = Selection();
@@ -511,8 +593,10 @@ private:
             icon_.Apply(dialog_, dpi_);
             if (list_) {
                 SetFont();
-                const int width = ListView_GetColumnWidth(list_, 0);
-                ListView_SetColumnWidth(list_, 0, MulDiv(width, dpi_, previous));
+                for (const int column : {0, 2, 3}) {
+                    const int width = ListView_GetColumnWidth(list_, column);
+                    ListView_SetColumnWidth(list_, column, MulDiv(width, dpi_, previous));
+                }
             }
             const auto bounds = *reinterpret_cast<const RECT*>(l);
             DialogDpi::ApplyBounds(dialog_, bounds);

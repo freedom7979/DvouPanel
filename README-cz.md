@@ -1,21 +1,21 @@
-# DvouPanel 0.9.8
+# DvouPanel 0.9.11
 
 DvouPanel je dvoupanelový správce souborů pro Windows 10 od verze 1703 a Windows 11 na x64. Pro Windows na ARM je k dispozici experimentální nativní sestavení ARM64. Oba panely používají systémový seznam souborů a mají vlastní záložky. Při prvním spuštění se vlevo otevřou Dokumenty a vpravo Stažené soubory. Aktivní panel má zvýrazněný rámeček.
 
 ## Instalace a spuštění
 
-- **Instalace pro aktuálního uživatele.** Z vydání si stáhněte a spusťte `DvouPanel-Setup-0.9.8.exe` pro x64 nebo `DvouPanel-Setup-0.9.8-arm64.exe` pro ARM64. Spuštění na Windows ARM64 zatím nebylo ověřeno. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
-- **Přenosná verze.** Rozbalte `DvouPanel-0.9.8.zip` (x64) nebo `DvouPanel-0.9.8-arm64.zip` do složky s právem zápisu a spusťte `DvouPanel.exe`. Vedle programu ponechte složku `lang` a soubory `README-cz.md` a `README-en.md` pro překlady a nápovědu pod F1.
+- **Instalace pro aktuálního uživatele.** Z vydání si stáhněte a spusťte `DvouPanel-Setup-0.9.11.exe` pro x64 nebo `DvouPanel-Setup-0.9.11-arm64.exe` pro ARM64. Spuštění na Windows ARM64 zatím nebylo ověřeno. Výchozí složka je `%LOCALAPPDATA%\Programs\DvouPanel`. Aplikaci pak otevřete z nabídky Start. Odinstalovat ji můžete v systémovém **Nastavení → Aplikace → Nainstalované aplikace**. Instalace novější verze do stejné složky zachová soubor nastavení i jeho umístění.
+- **Přenosná verze.** Rozbalte `DvouPanel-0.9.11.zip` (x64) nebo `DvouPanel-0.9.11-arm64.zip` do složky s právem zápisu a spusťte `DvouPanel.exe`. Vedle programu ponechte složku `lang` a soubory `README-cz.md` a `README-en.md` pro překlady a nápovědu pod F1.
 
 ## Umístění a záložky
 
-Nabídka **Umístění…** v každém panelu zobrazuje **Tento počítač**, disky, **Síť**, **Koš**, běžné složky, vlastní oblíbené a připnuté složky z Rychlého přístupu Průzkumníka. Označení Oblíbené a Rychlý přístup jsou za názvem složky. **Alt+F1** nabídku otevře vlevo, **Alt+F2** vpravo. Vybranou položku otevřete klávesou Enter. Když zvolíte disk, který je otevřený v protějším panelu, otevře se stejná složka. U ostatních disků se otevře kořen. **Přejít → Tento počítač** otevře přehled disků v aktivním panelu.
+Nabídka **Umístění…** začíná položkou **Tento počítač**, po ní následují jednotky podle písmen, dostupné složky OneDrive a telefony zpřístupněné Průzkumníku přes CrossDevice. Oblíbené a připnuté složky Rychlého přístupu tvoří jednu skupinu seřazenou podle názvu. Ostatní položky jsou seřazené podle abecedy na konci. **Alt+F1** nabídku otevře vlevo, **Alt+F2** vpravo. V otevřené nabídce napište část názvu, klidně bez diakritiky, a zvýrazněnou položku otevřete klávesou **Enter**. **Backspace** zkrátí hledaný text a **Esc** nabídku zavře. Když zvolíte disk, který je otevřený v protějším panelu, otevře se stejná složka. U ostatních disků se otevře kořen. **Přejít → Tento počítač** otevře přehled disků v aktivním panelu.
 
 Každý panel má vlastní záložky. Tlačítko **+** nebo **Ctrl+T** přidá záložku s aktuální složkou. Záložku můžete přetáhnout na jiné místo v panelu nebo zavřít prostředním tlačítkem myši. Historie procházení během práce patří konkrétní záložce. **Ctrl+W** zavře aktuální záložku, pokud v panelu zůstává další.
 
 V tmavém režimu mají záložky obrys nahoře a po stranách. Vybraná záložka je zvýrazněná.
 
-Přímo pod záložkami je cesta aktuální složky. Při najetí myší se název složky podtrhne. Kliknutím na nadřazenou složku v cestě ji otevřete. Pokud se celá cesta nevejde, skryté části najdete pod **…**. Cestu můžete upravit kliknutím do volného místa, poklepáním nebo zkratkou **Ctrl+L**. Enter cestu otevře a Esc editaci ukončí.
+Přímo pod záložkami je cesta aktuální složky. Při najetí myší se název složky podtrhne. Kliknutím na nadřazenou složku v cestě ji otevřete. Pokud se celá cesta nevejde, skryté části najdete pod **…**. Cestu můžete upravit kliknutím do volného místa, poklepáním nebo zkratkou **Ctrl+L**. Enter cestu otevře a Esc editaci ukončí. Kliknutím prostředním tlačítkem na část cesty ji otevřete v nové záložce protějšího panelu. Při potvrzení vložené cesty DvouPanel odstraní vnější uvozovky, sjednotí lomítka a doplní existující proměnné prostředí ve tvaru `%USERNAME%` nebo `[USERNAME]`.
 
 **Ctrl+Shift+O** otevře právě označenou složku v protějším panelu. Když není označená jedna složka, otevře aktuální složku.
 
@@ -75,7 +75,7 @@ Pro F5 a F6 musí být v protějším panelu otevřená cílová složka souboro
 
 Příkazový řádek dole spouští příkazy v konzoli Windows z právě otevřené složky aktivního panelu. Například `powershell` otevře PowerShell v této složce. Síťovou cestu konzole připojí jako dočasnou jednotku.
 
-Když je kurzor v příkazovém řádku, šipky nahoru a dolů procházejí historii. Příkaz můžete také vybrat z nabídky **Přejít → Historie příkazového řádku…**. Vybraný příkaz se vloží do pole a spustí se až Enterem. Historie a nedávné složky se ukládají do souboru nastavení.
+Když je kurzor v příkazovém řádku, šipky nahoru a dolů procházejí historii. Seznam nedávných příkazů otevřete šipkou vpravo u příkazového řádku, zkratkou **Alt+šipka dolů** v poli nebo přes **Přejít → Historie příkazového řádku…**. Klávesa Enter nebo poklepání v seznamu vloží vybraný příkaz do pole. Spustí se až Enterem v příkazovém řádku. Vybranou položku z historie odeberete tlačítkem **Odebrat z historie** nebo klávesou **Delete** v seznamu. Historie a nedávné složky se ukládají do souboru nastavení.
 
 ## Výběry
 
@@ -95,7 +95,7 @@ Nabídka **Vybrat** pracuje s položkami v aktivním panelu. Pro skupinu zadejte
 
 ## Hledání, porovnání a synchronizace
 
-**Nástroje → Hledat…** otevře samostatné okno. Vyberte hledání podle celého názvu, jeho části nebo obsahu a podle potřeby upravte výchozí složku. Hledání zahrnuje podsložky a v průběhu můžete pracovat v hlavním okně. Hledání přerušíte tlačítkem **Zastavit**. Obsahové hledání čte UTF‑8, UTF‑16 s označením kódování a systémové kódování do 16 MiB na soubor. **F3** otevře textový náhled a při obsahovém hledání označí první výskyt hledaného textu. Další výskyt najdete klávesou Enter v poli hledání. **F4** otevře výsledek v nastaveném editoru. **Přejít k souboru** otevře jeho složku v aktivním panelu a položku označí. Soubory Markdown mají formátovaný náhled a přepínač do zdrojového textu.
+**Nástroje → Hledat…** otevře samostatné okno. Vyberte hledání podle celého názvu, jeho části nebo obsahu a podle potřeby upravte výchozí složku. V názvu lze použít masky `*` a `?`. Například `cs*.jpg` najde soubory JPG s názvem začínajícím `cs`, zatímco `*cs*.jpg` hledá `cs` kdekoli v názvu. Pole **Přípona** zúží hledání podle názvu i obsahu, například na `jpg; png`. Výsledky ukazují také datum změny a příponu. Hledání zahrnuje podsložky a v průběhu můžete pracovat v hlavním okně. Hledání přerušíte tlačítkem **Zastavit**. Obsahové hledání čte UTF‑8, UTF‑16 s označením kódování a systémové kódování do 16 MiB na soubor. **F3** otevře textový náhled a při obsahovém hledání označí první výskyt hledaného textu. Další výskyt najdete klávesou Enter v poli hledání. **F4** otevře výsledek v nastaveném editoru. **Přejít k souboru** otevře jeho složku v aktivním panelu a položku označí. Soubory Markdown mají formátovaný náhled a přepínač do zdrojového textu.
 
 **Porovnat obsah souborů** otevře dva označené soubory vedle sebe a zvýrazní rozdíly v textu. Obě strany se posouvají společně. Mezi změnami přejdete tlačítky **Předchozí rozdíl** a **Další rozdíl**. Lze označit dvě položky v aktivním panelu, jednu v každém panelu nebo jediný soubor a dohledat stejně pojmenovaný protějšek. V **Editačním režimu** můžete upravit texty nebo přenést řádek pod kurzorem na odpovídající místo ve druhém souboru. Změny zapisují tlačítka pro uložení jednotlivých stran. Při zavření se dialog zeptá na rozpracované změny. Binární soubory a soubory nad limitem textového náhledu se porovnávají po bajtech.
 
